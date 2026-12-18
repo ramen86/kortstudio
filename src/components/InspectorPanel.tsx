@@ -695,7 +695,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                         </div>
                         <input
                           type="range"
-                          min={10}
+                          min={1}
                           max={80}
                           step={1}
                           value={selectedSlot.fadeStrength ?? 35}

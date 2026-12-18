@@ -5,7 +5,7 @@ export const DEFAULT_FADE_STRENGTH = 35;
 
 export function getFadeStrength(slot: PhotoSlot): number {
   const v = Number(slot.fadeStrength ?? DEFAULT_FADE_STRENGTH);
-  return Math.max(10, Math.min(80, Number.isFinite(v) ? v : DEFAULT_FADE_STRENGTH));
+  return Math.max(1, Math.min(80, Number.isFinite(v) ? v : DEFAULT_FADE_STRENGTH));
 }
 
 /** Feather geometry in slot-relative units where slot height = 100. */
@@ -15,8 +15,8 @@ export function fadeGeometry(slotAspect: number, strength: number) {
   const minDim = Math.min(W, H);
   // Feather depth grows with strength but is capped so the solid core stays
   // wide enough (>= ~48% of minDim) that its centre remains fully opaque after blur.
-  const t = (Math.max(10, Math.min(80, strength)) - 10) / 70; // 0..1
-  const inset = minDim * (0.08 + 0.18 * t);
+  const t = (Math.max(1, Math.min(80, strength)) - 1) / 79; // 0..1
+  const inset = minDim * (0.008 + 0.252 * t);
   const sigma = inset / 2.6;
   return { W, H, sigma, inset };
 }
