@@ -344,6 +344,7 @@ export const TemplateGallery: React.FC<TemplateGalleryProps> = ({
                   >
                     {tpl.backgroundImage ? (
                       <img
+                        decoding="async"
                         src={tpl.backgroundImage}
                         alt={tpl.name}
                         loading="lazy"
@@ -409,6 +410,7 @@ export const TemplateGallery: React.FC<TemplateGalleryProps> = ({
                             }
                           >
                             <img
+                        decoding="async"
                               src={bg ?? companionDataUrl(pg, tpl.palette)}
                               alt=""
                               loading="lazy"
