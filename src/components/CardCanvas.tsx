@@ -469,6 +469,7 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
           return (
             <div
               key={tb.id}
+              data-text-id={tb.id}
               onPointerDown={(e) => startTextDrag(e, tb)}
               onClick={(e) => {
                 e.stopPropagation();
@@ -506,6 +507,7 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
               {isEditing ? (
                 <textarea
                   autoFocus
+                  data-text-editor={tb.id}
                   value={tb.text}
                   onChange={(e) =>
                     onUpdateText(tb.id, (t) => ({ ...t, text: e.target.value }))

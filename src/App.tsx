@@ -158,7 +158,48 @@ export default function App() {
   });
   const [inspectorTab, setInspectorTab] = React.useState<InspectorTab>('format');
   const [exportOpen, setExportOpen] = React.useState(false);
+
+  /**
+   * Copies the live value of any open text editor (inline on the card or in the
+   * inspector) into project state, then blurs it. Guarantees exports use the
+   * latest edited text even if the edit has not been committed yet
+   * (e.g. IME composition or pending input).
+   */
+  const flushActiveTextEditors = () => {
+    const editors = Array.from(
+      document.querySelectorAll<HTMLTextAreaElement>('textarea[data-text-editor]')
+    );
+    if (editors.length === 0) return;
+    const updates = new Map<string, string>();
+    for (const el of editors) {
+      const id = el.getAttribute('data-text-editor');
+      // The focused editor wins if the same text is open both inline and in the inspector.
+      if (id && (!updates.has(id) || el === document.activeElement)) updates.set(id, el.value);
+    }
+    setProject((prev) => {
+      let changed = false;
+      const textBlocks = prev.textBlocks.map((t) => {
+        const v = updates.get(t.id);
+        if (v !== undefined && v !== t.text) {
+          changed = true;
+          return { ...t, text: v };
+        }
+        return t;
+      });
+      return changed ? { ...prev, textBlocks } : prev;
+    });
+  };
   const [savedStatus, setSavedStatus] = React.useState<'saved' | 'saving'>('saved');
+  // Flush text editors on pointerdown (capture phase), BEFORE the focused textarea
+  // blurs, so DOM text that React has not committed yet is kept.
+  const flushRef = React.useRef<() => void>(() => {});
+  React.useEffect(() => {
+    const onDown = () => flushRef.current();
+    document.addEventListener('pointerdown', onDown, true);
+    return () => document.removeEventListener('pointerdown', onDown, true);
+  }, []);
+  flushRef.current = flushActiveTextEditors;
+
   const [toast, setToast] = React.useState<string | null>(null);
   const [showGalleryMobile, setShowGalleryMobile] = React.useState(false);
 
@@ -470,7 +511,12 @@ export default function App() {
           setActiveCategory(cat);
           setShowGalleryMobile(true);
         }}
-        onOpenExport={() => setExportOpen(true)}
+        onOpenExport={() => {
+            flushActiveTextEditors();
+            const active = document.activeElement;
+            if (active instanceof HTMLElement) active.blur();
+            setExportOpen(true);
+          }}
         onSaveJson={() => {
           downloadProjectJson(project);
           showToast('Projektfil (.json) nedladdad!');

@@ -334,13 +334,9 @@ export async function exportPageAsPng(
   fileName: string
 ): Promise<void> {
   const canvas = await renderPageToCanvas(project, page, 300);
-  const dataUrl = canvas.toDataURL('image/png');
-  const a = document.createElement('a');
-  a.href = dataUrl;
-  a.download = fileName;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
+  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
+  if (!blob) throw new Error('Kunde inte skapa PNG-filen.');
+  downloadBlob(blob, fileName);
 }
 
 function drawFoldMarks(pdf: jsPDF, centerX: number, pageHeightMm: number): void {
@@ -436,7 +432,7 @@ export async function exportProjectAsPdf(
     drawFoldMarks(pdf, widthMm, sheetH);
 
     onProgress?.('Skapar PDF...');
-    pdf.save(`${safeName || 'julkort'}-vikt-utskrift.pdf`);
+    pdf.save(uniqueDownloadName(`${safeName || 'julkort'}-vikt-utskrift.pdf`));
     return;
   }
 
@@ -478,7 +474,7 @@ export async function exportProjectAsPdf(
   }
 
   onProgress?.('Skapar PDF...');
-  pdf.save(`${safeName || 'kort'}-utskrift.pdf`);
+  pdf.save(uniqueDownloadName(`${safeName || 'kort'}-utskrift.pdf`));
 }
 
 // ---------------------------------------------------------------------------
@@ -565,7 +561,26 @@ export async function canvasToPrintJpeg(canvas: HTMLCanvasElement): Promise<Blob
   return new Blob([patched], { type: 'image/jpeg' });
 }
 
+/**
+ * Adds a time stamp before the extension so every export gets a new file name.
+ * Otherwise a repeated export reuses the previous name and the browser/OS may keep,
+ * re-open or preview the earlier file, which looks like "the same image as before".
+ */
+let downloadCounter = 0;
+export function uniqueDownloadName(fileName: string): string {
+  const d = new Date();
+  const pad = (n: number) => String(n).padStart(2, '0');
+  downloadCounter = (downloadCounter + 1) % 100;
+  const stamp =
+    `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-` +
+    `${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}` +
+    '-' + String(downloadCounter).padStart(2, '0');
+  const dot = fileName.lastIndexOf('.');
+  return dot < 0 ? `${fileName}-${stamp}` : `${fileName.slice(0, dot)}-${stamp}${fileName.slice(dot)}`;
+}
+
 function downloadBlob(blob: Blob, fileName: string): void {
+  fileName = uniqueDownloadName(fileName);
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;

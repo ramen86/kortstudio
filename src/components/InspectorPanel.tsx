@@ -859,6 +859,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
 
                 <textarea
                   rows={3}
+                  data-text-editor={selectedText.id}
                   value={selectedText.text}
                   onChange={(e) =>
                     onUpdateText(selectedText.id, (t) => ({
