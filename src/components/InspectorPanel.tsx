@@ -28,6 +28,8 @@ import { LayoutSwitcher } from './LayoutSwitcher';
 import { LayoutVariantId } from '../data/layouts';
 import { CARD_FONTS } from '../data/fonts';
 import { SelectionState } from './CardCanvas';
+import { SlotShapePicker } from './SlotShapePicker';
+import { PlacementControls, PlacementMode } from './PlacementControls';
 
 export type InspectorTab = 'format' | 'photo' | 'text';
 
@@ -42,7 +44,7 @@ interface InspectorPanelProps {
   onChangeCustomSize: (w: number, h: number) => void;
   onChangePaperColor: (color: string) => void;
   onToggleInsideFrame: (show: boolean) => void;
-  onAddPhotoSlot: () => void;
+  onAddPhotoSlot: (shape?: SlotShape) => void;
   onAddTextBlock: () => void;
   onUpdateSlot: (slotId: string, updater: (s: PhotoSlot) => PhotoSlot) => void;
   onDeleteSlot: (slotId: string) => void;
@@ -59,6 +61,33 @@ const SHAPE_OPTIONS: { id: SlotShape; label: string }[] = [
   { id: 'arch', label: 'Valv' },
   { id: 'circle', label: 'Cirkel' },
 ];
+
+/**
+ * Centers a text block. Text x is the anchor depending on align (left edge, center,
+ * or right edge) and y is always the vertical center of the block, so vertical
+ * centering is simply y = 50. Horizontal centering measures the rendered block.
+ */
+function centerTextBlock(
+  tb: TextBlock,
+  mode: PlacementMode,
+  onUpdateText: (textId: string, updater: (t: TextBlock) => TextBlock) => void
+) {
+  let x = tb.x;
+  if (mode !== 'vertical') {
+    let widthPct = 0;
+    const el = document.querySelector<HTMLElement>('[data-text-id="' + CSS.escape(tb.id) + '"]');
+    const card = el ? (el.offsetParent as HTMLElement | null) : null;
+    if (el && card && card.clientWidth > 0) {
+      widthPct = (el.offsetWidth / card.clientWidth) * 100;
+    }
+    if (tb.align === 'left') x = (100 - widthPct) / 2;
+    else if (tb.align === 'right') x = (100 + widthPct) / 2;
+    else x = 50;
+    x = Number(Math.max(0, Math.min(100, x)).toFixed(1));
+  }
+  const y = mode !== 'horizontal' ? 50 : tb.y;
+  onUpdateText(tb.id, (t) => ({ ...t, x, y }));
+}
 
 export const InspectorPanel: React.FC<InspectorPanelProps> = ({
   project,
@@ -137,7 +166,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
       <div className="grid grid-cols-2 gap-2 border-b border-[#EAE4D9] bg-[#F5F1EA] px-3 py-2.5">
         <button
           type="button"
-          onClick={onAddPhotoSlot}
+          onClick={() => onAddPhotoSlot()}
           className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-[#DCD4C6] bg-white px-2.5 py-1.5 text-xs font-medium text-[#1E2A23] hover:border-[#234333]/50 hover:bg-[#FAF8F4] transition-colors"
         >
           <ImagePlus className="h-3.5 w-3.5 text-[#234333]" />
@@ -316,6 +345,12 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
           </>
         )}
 
+      {/* Add new photo slot with shape choice (always visible) */}
+      <div className="border-b border-[#EAE4D9] bg-[#F5F1EA] px-3 pb-2.5">
+        <div className="mb-1.5 text-[11px] font-semibold text-[#1E2A23]">+ Lägg till ny bildruta</div>
+        <SlotShapePicker onPick={(shape) => onAddPhotoSlot(shape)} compact />
+      </div>
+
         {/* PHOTO TAB */}
         {activeTab === 'photo' && (
           <>
@@ -353,10 +388,10 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                   <button
                     type="button"
                     onClick={() => onDeleteSlot(selectedSlot.id)}
-                    className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium text-red-700 hover:bg-red-50"
+                    className="inline-flex items-center gap-1 rounded-md border border-red-200 bg-red-50 px-2 py-1.5 text-[11px] font-semibold text-red-700 hover:bg-red-100"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
-                    <span>Ta bort ram</span>
+                    <span>Ta bort bildruta</span>
                   </button>
                 </div>
 
@@ -381,7 +416,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                       }
                       className="rounded-lg border border-[#DAD2C5] bg-white px-3 py-2 text-xs font-medium text-[#5A554C] hover:bg-[#F3EFE8]"
                     >
-                      Rensa bild
+                      Ta bort bild
                     </button>
                   )}
                 </div>
@@ -714,6 +749,16 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                     )}
                   </div>
                 )}
+
+                <PlacementControls
+                  onPlace={(mode: PlacementMode) =>
+                    onUpdateSlot(selectedSlot.id, (sl) => ({
+                      ...sl,
+                      x: mode !== 'vertical' ? Number(((100 - sl.w) / 2).toFixed(1)) : sl.x,
+                      y: mode !== 'horizontal' ? Number(((100 - sl.h) / 2).toFixed(1)) : sl.y,
+                    }))
+                  }
+                />
 
                 {/* Frame border & size */}
                 <div className="space-y-2.5 rounded-xl border border-[#E5DFD5] bg-white p-3">
@@ -1060,6 +1105,8 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                     />
                   </div>
                 </div>
+
+                <PlacementControls onPlace={(mode: PlacementMode) => centerTextBlock(selectedText, mode, onUpdateText)} />
               </div>
             )}
           </>

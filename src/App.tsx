@@ -9,6 +9,7 @@ import {
   PageKey,
   PaperSizeId,
   PhotoSlot,
+  SlotShape,
   TextBlock,
 } from './types/card';
 import { getFormatDefinition, getPageDimensionsMm, PAGE_LABELS, paperSizeForFormatChange } from './data/formats';
@@ -28,6 +29,7 @@ import { CardCanvas, SelectionState } from './components/CardCanvas';
 import { SpreadPreview } from './components/SpreadPreview';
 import { InspectorPanel, InspectorTab } from './components/InspectorPanel';
 import { ExportModal } from './components/ExportModal';
+import { SlotShapePicker } from './components/SlotShapePicker';
 
 function createProjectFromTemplate(
   tpl: CardTemplate,
@@ -508,17 +510,34 @@ export default function App() {
     setSelection({ type: null, id: null });
   };
 
-  const handleAddPhotoSlot = () => {
+  const handleAddPhotoSlot = (shape: SlotShape = 'rounded') => {
     const id = `slot-${Date.now()}`;
+    const pageSlots = project.photoSlots.filter((s) => s.page === activePage);
+    const n = pageSlots.length;
+    const slotDims = getPageDimensionsMm(project.paperSize, project.customWidthMm, project.customHeightMm);
+    const aspect = slotDims.widthMm / slotDims.heightMm;
+    let w = 56;
+    let h = 40;
+    if (shape === 'circle') {
+      w = 46;
+      h = Math.round(46 * aspect * 10) / 10;
+    } else if (shape === 'arch') {
+      w = 46;
+      h = 52;
+    }
+    // Stagger so a new slot never hides completely under an existing one.
+    const offset = (n % 5) * 5;
+    const x = Math.max(2, Math.min(100 - w - 2, (100 - w) / 2 + offset - (n > 0 ? 6 : 0)));
+    const y = Math.max(2, Math.min(100 - h - 2, (100 - h) / 2 + offset - (n > 0 ? 6 : 0)));
     const newSlot: PhotoSlot = {
       id,
       page: activePage,
       label: 'Nytt foto',
-      shape: 'rounded',
-      x: 20,
-      y: 22,
-      w: 60,
-      h: 42,
+      shape,
+      x: Number(x.toFixed(1)),
+      y: Number(y.toFixed(1)),
+      w,
+      h,
       borderColor: project.palette.accent,
       borderWidth: 2,
     };
@@ -687,6 +706,32 @@ export default function App() {
               })}
             </div>
 
+            {/* Add new photo slot (desktop + mobile) */}
+            <div className="relative ml-auto shrink-0">
+              <details className="group relative">
+                <summary
+                  className="inline-flex cursor-pointer list-none items-center gap-1 rounded-lg border border-[#234333] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#234333] hover:bg-[#F3EFE8] [&::-webkit-details-marker]:hidden"
+                  title="Lägg till en ny bildruta"
+                >
+                  <ImagePlus className="h-3.5 w-3.5" />
+                  <span className="whitespace-nowrap">+ Ny bildruta</span>
+                </summary>
+                <div className="absolute right-0 z-30 mt-1 w-64 rounded-xl border border-[#E2DBD0] bg-white p-2 shadow-xl">
+                  <div className="mb-1.5 px-1 text-[10px] font-semibold uppercase tracking-wider text-[#7A756B]">
+                    Välj form på ny bildruta
+                  </div>
+                  <SlotShapePicker
+                    compact
+                    onPick={(shape) => {
+                      handleAddPhotoSlot(shape);
+                      const d = document.activeElement as HTMLElement | null;
+                      d?.closest('details')?.removeAttribute('open');
+                    }}
+                  />
+                </div>
+              </details>
+            </div>
+
             {/* View mode toggle & size readout */}
             <div className="flex items-center gap-2">
               <span className="hidden sm:inline text-[11px] text-[#7A756B]">
@@ -734,6 +779,7 @@ export default function App() {
                   onUpdateSlot={handleUpdateSlot}
                   onUploadPhotoToSlot={handleUploadPhotoToSlot}
                   onUpdateText={handleUpdateText}
+                  onDeleteSlot={handleDeleteSlot}
                 />
                 <div className="mt-4 hidden flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[11px] text-[#777167] lg:flex">
                   <span>Klistra in foto direkt med Ctrl+V / Cmd+V</span>

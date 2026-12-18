@@ -1,5 +1,5 @@
 import React from 'react';
-import { ImagePlus, Move, Upload } from 'lucide-react';
+import { ImagePlus, Move, Trash2, Upload } from 'lucide-react';
 import {
   CardProject,
   PageKey,
@@ -59,6 +59,7 @@ interface CardCanvasProps {
   onUpdateSlot: (slotId: string, updater: (slot: PhotoSlot) => PhotoSlot) => void;
   onUploadPhotoToSlot: (slotId: string, file: File) => void;
   onUpdateText: (textId: string, updater: (tb: TextBlock) => TextBlock) => void;
+  onDeleteSlot?: (slotId: string) => void;
 }
 
 export const CardCanvas: React.FC<CardCanvasProps> = ({
@@ -69,6 +70,7 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
   onUpdateSlot,
   onUploadPhotoToSlot,
   onUpdateText,
+  onDeleteSlot,
 }) => {
   const containerRef = React.useRef<HTMLDivElement>(null);
   const [cardWidthPx, setCardWidthPx] = React.useState<number>(480);
@@ -431,6 +433,23 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
                     <Move className="h-3 w-3" />
                   </button>
 
+                  {onDeleteSlot && (
+                    <button
+                      type="button"
+                      onPointerDown={(e) => e.stopPropagation()}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        e.preventDefault();
+                        onDeleteSlot(slot.id);
+                      }}
+                      className="absolute -right-2.5 -top-2.5 z-30 flex h-6 w-6 max-lg:h-8 max-lg:w-8 items-center justify-center rounded-full bg-[#B3261E] text-white shadow-md ring-2 ring-white hover:bg-[#8F1D17]"
+                      title="Ta bort bildruta"
+                      aria-label="Ta bort bildruta"
+                    >
+                      <Trash2 className="h-3 w-3 max-lg:h-4 max-lg:w-4" />
+                    </button>
+                  )}
+
                   {slot.photo && (
                     <button
                       type="button"
@@ -438,7 +457,7 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
                         e.stopPropagation();
                         triggerFilePicker(slot.id);
                       }}
-                      className="absolute -right-2.5 -top-2.5 z-20 flex h-6 w-6 items-center justify-center rounded-full bg-white text-[#234333] shadow-md ring-1 ring-[#234333]/25 hover:bg-[#F3EFE8]"
+                      className="absolute -right-2.5 top-5 max-lg:top-7 z-20 flex h-6 w-6 items-center justify-center rounded-full bg-white text-[#234333] shadow-md ring-1 ring-[#234333]/25 hover:bg-[#F3EFE8]"
                       title="Byt foto"
                     >
                       <Upload className="h-3 w-3" />
