@@ -1,0 +1,1953 @@
+[
+  {
+    "id": "exp-01-jul-pepparkakshus-serie",
+    "name": "Sagolik Julby (4-sidig serie)",
+    "category": "julkort",
+    "style": "Sagolik Akvarell",
+    "description": "Sammanhängande 4-sidig julserie med snötäckta röda stugor, granris och vinterbär på varmt krämfärgat papper.",
+    "backgroundImage": "templates/expansion/exp-01-front.png",
+    "palette": {
+      "primary": "#8B2626",
+      "accent": "#2F4E3B",
+      "paper": "#F8F2E6",
+      "text": "#5B2121"
+    },
+    "suiteType": "folded-4",
+    "pageBackgrounds": {
+      "front": "templates/expansion/exp-01-front.png",
+      "inside-left": "templates/expansion/exp-01-il.png",
+      "inside-right": "templates/expansion/exp-01-ir.png",
+      "back": "templates/expansion/exp-01-back.png"
+    },
+    "defaultFormat": "folded-4",
+    "defaultPaperSize": "a4-folded-a5",
+    "photoSlots": [
+      {
+        "id": "front-main",
+        "page": "front",
+        "label": "Infoga foto här",
+        "shape": "arch",
+        "x": 19,
+        "y": 24,
+        "w": 62,
+        "h": 54,
+        "borderColor": "#8B2626",
+        "borderWidth": 2
+      },
+      {
+        "id": "inside-left",
+        "page": "insideLeft",
+        "label": "Foto på insidan",
+        "shape": "rounded",
+        "x": 16,
+        "y": 16,
+        "w": 68,
+        "h": 60,
+        "borderColor": "#8B2626",
+        "borderWidth": 2
+      },
+      {
+        "id": "back-photo",
+        "page": "back",
+        "label": "Foto baksida",
+        "shape": "circle",
+        "x": 25,
+        "y": 22,
+        "w": 50,
+        "h": 37,
+        "borderColor": "#8B2626",
+        "borderWidth": 2
+      }
+    ],
+    "textBlocks": [
+      {
+        "id": "front-title",
+        "page": "front",
+        "text": "God Jul",
+        "x": 50,
+        "y": 12,
+        "fontFamily": "Playfair Display",
+        "fontSize": 42,
+        "color": "#5B2121",
+        "align": "center",
+        "fontWeight": "600",
+        "italic": false
+      },
+      {
+        "id": "front-subtitle",
+        "page": "front",
+        "text": "från vår familj",
+        "x": 50,
+        "y": 88,
+        "fontFamily": "Great Vibes",
+        "fontSize": 22,
+        "color": "#5B2121",
+        "align": "center",
+        "fontWeight": "400",
+        "italic": false
+      },
+      {
+        "id": "inside-left-caption",
+        "page": "insideLeft",
+        "text": "En fridfull juletid",
+        "x": 50,
+        "y": 86,
+        "fontFamily": "Great Vibes",
+        "fontSize": 24,
+        "color": "#5B2121",
+        "align": "center",
+        "fontWeight": "400",
+        "italic": false
+      },
+      {
+        "id": "inside-right-line-1",
+        "page": "insideRight",
+        "text": "Vi önskar er en riktigt",
+        "x": 50,
+        "y": 38,
+        "fontFamily": "Playfair Display",
+        "fontSize": 22,
+        "color": "#5B2121",
+        "align": "center",
+        "fontWeight": "500",
+        "italic": true
+      },
+      {
+        "id": "inside-right-line-2",
+        "page": "insideRight",
+        "text": "God Jul och Gott Nytt År",
+        "x": 50,
+        "y": 48,
+        "fontFamily": "Playfair Display",
+        "fontSize": 18,
+        "color": "#5B2121",
+        "align": "center",
+        "fontWeight": "500",
+        "italic": true
+      },
+      {
+        "id": "inside-right-signature",
+        "page": "insideRight",
+        "text": "från vår familj",
+        "x": 50,
+        "y": 66,
+        "fontFamily": "Great Vibes",
+        "fontSize": 22,
+        "color": "#5B2121",
+        "align": "center",
+        "fontWeight": "400",
+        "italic": false
+      },
+      {
+        "id": "back-caption",
+        "page": "back",
+        "text": "God Jul",
+        "x": 50,
+        "y": 70,
+        "fontFamily": "Playfair Display",
+        "fontSize": 16,
+        "color": "#5B2121",
+        "align": "center",
+        "fontWeight": "500",
+        "italic": true
+      }
+    ]
+  },
+  {
+    "id": "exp-02-jul-amaryllis-serie",
+    "name": "Röd Amaryllis & Guld (2-sidig serie)",
+    "category": "julkort",
+    "style": "Botanisk Akvarell",
+    "description": "Sammanhängande 2-sidig julserie med målad röd amaryllis, mörk gran och fina guldstänk på varm elfenben.",
+    "backgroundImage": "templates/expansion/exp-02-front.png",
+    "palette": {
+      "primary": "#9B1D26",
+      "accent": "#2B4A34",
+      "paper": "#F7F1E4",
+      "text": "#2B4A34"
+    },
+    "suiteType": "double",
+    "pageBackgrounds": {
+      "front": "templates/expansion/exp-02-front.png",
+      "back": "templates/expansion/exp-02-back.png"
+    },
+    "defaultFormat": "double",
+    "defaultPaperSize": "a5",
+    "photoSlots": [
+      {
+        "id": "front-main",
+        "page": "front",
+        "label": "Infoga foto här",
+        "shape": "rounded",
+        "x": 19,
+        "y": 24,
+        "w": 62,
+        "h": 54,
+        "borderColor": "#9B1D26",
+        "borderWidth": 2
+      },
+      {
+        "id": "back-photo",
+        "page": "back",
+        "label": "Foto baksida",
+        "shape": "rounded",
+        "x": 24,
+        "y": 20,
+        "w": 52,
+        "h": 40,
+        "borderColor": "#9B1D26",
+        "borderWidth": 2
+      }
+    ],
+    "textBlocks": [
+      {
+        "id": "front-title",
+        "page": "front",
+        "text": "God Jul",
+        "x": 50,
+        "y": 12,
+        "fontFamily": "Playfair Display",
+        "fontSize": 42,
+        "color": "#2B4A34",
+        "align": "center",
+        "fontWeight": "600",
+        "italic": false
+      },
+      {
+        "id": "front-subtitle",
+        "page": "front",
+        "text": "från vår familj",
+        "x": 50,
+        "y": 88,
+        "fontFamily": "Great Vibes",
+        "fontSize": 22,
+        "color": "#2B4A34",
+        "align": "center",
+        "fontWeight": "400",
+        "italic": false
+      },
+      {
+        "id": "back-line-1",
+        "page": "back",
+        "text": "God Jul & Gott Nytt År",
+        "x": 50,
+        "y": 70,
+        "fontFamily": "Playfair Display",
+        "fontSize": 18,
+        "color": "#2B4A34",
+        "align": "center",
+        "fontWeight": "500",
+        "italic": true
+      },
+      {
+        "id": "back-signature",
+        "page": "back",
+        "text": "från vår familj",
+        "x": 50,
+        "y": 82,
+        "fontFamily": "Great Vibes",
+        "fontSize": 22,
+        "color": "#2B4A34",
+        "align": "center",
+        "fontWeight": "400",
+        "italic": false
+      }
+    ]
+  },
+  {
+    "id": "exp-03-julnyar-champagne-jarnak-serie",
+    "name": "Järnek & Nyårsguld (2-sidig serie)",
+    "category": "jul-nyar",
+    "style": "Vinterakvarell & Guld",
+    "description": "Sammanhängande 2-sidig serie med frostad järnek, vintergrönt och champagneguldiga stjärnor på pärlpapper.",
+    "backgroundImage": "templates/expansion/exp-03-front.png",
+    "palette": {
+      "primary": "#2E4C3B",
+      "accent": "#B89342",
+      "paper": "#F9F6EE",
+      "text": "#2E4C3B"
+    },
+    "suiteType": "double",
+    "pageBackgrounds": {
+      "front": "templates/expansion/exp-03-front.png",
+      "back": "templates/expansion/exp-03-back.png"
+    },
+    "defaultFormat": "double",
+    "defaultPaperSize": "a5",
+    "photoSlots": [
+      {
+        "id": "front-main",
+        "page": "front",
+        "label": "Infoga foto här",
+        "shape": "arch",
+        "x": 19,
+        "y": 24,
+        "w": 62,
+        "h": 54,
+        "borderColor": "#2E4C3B",
+        "borderWidth": 2
+      },
+      {
+        "id": "back-photo",
+        "page": "back",
+        "label": "Foto baksida",
+        "shape": "rounded",
+        "x": 24,
+        "y": 20,
+        "w": 52,
+        "h": 40,
+        "borderColor": "#2E4C3B",
+        "borderWidth": 2
+      }
+    ],
+    "textBlocks": [
+      {
+        "id": "front-title",
+        "page": "front",
+        "text": "God Jul & Gott Nytt År",
+        "x": 50,
+        "y": 12,
+        "fontFamily": "Playfair Display",
+        "fontSize": 30,
+        "color": "#2E4C3B",
+        "align": "center",
+        "fontWeight": "600",
+        "italic": false
+      },
+      {
+        "id": "front-subtitle",
+        "page": "front",
+        "text": "från vår familj",
+        "x": 50,
+        "y": 88,
+        "fontFamily": "Great Vibes",
+        "fontSize": 22,
+        "color": "#2E4C3B",
+        "align": "center",
+        "fontWeight": "400",
+        "italic": false
+      },
+      {
+        "id": "back-line-1",
+        "page": "back",
+        "text": "Varmaste helghälsningar",
+        "x": 50,
+        "y": 70,
+        "fontFamily": "Playfair Display",
+        "fontSize": 18,
+        "color": "#2E4C3B",
+        "align": "center",
+        "fontWeight": "500",
+        "italic": true
+      },
+      {
+        "id": "back-signature",
+        "page": "back",
+        "text": "från vår familj",
+        "x": 50,
+        "y": 82,
+        "fontFamily": "Great Vibes",
+        "fontSize": 22,
+        "color": "#2E4C3B",
+        "align": "center",
+        "fontWeight": "400",
+        "italic": false
+      }
+    ]
+  },
+  {
+    "id": "exp-04-julnyar-vinterskog",
+    "name": "Tyst Vinterskog",
+    "category": "jul-nyar",
+    "style": "Nordisk Akvarell",
+    "description": "Stillsam nordisk vinterskog med snötäckta granar och gyllene stjärnljus på ljus vinterkräm.",
+    "backgroundImage": "templates/expansion/exp-04-front.png",
+    "palette": {
+      "primary": "#3E5248",
+      "accent": "#C4A04A",
+      "paper": "#F7F5EE",
+      "text": "#34473E"
+    },
+    "defaultFormat": "single",
+    "defaultPaperSize": "a5",
+    "photoSlots": [
+      {
+        "id": "front-main",
+        "page": "front",
+        "label": "Infoga foto här",
+        "shape": "rounded",
+        "x": 19,
+        "y": 24,
+        "w": 62,
+        "h": 54,
+        "borderColor": "#3E5248",
+        "borderWidth": 2
+      }
+    ],
+    "textBlocks": [
+      {
+        "id": "front-title",
+        "page": "front",
+        "text": "God Jul & Gott Nytt År",
+        "x": 50,
+        "y": 12,
+        "fontFamily": "Playfair Display",
+        "fontSize": 30,
+        "color": "#34473E",
+        "align": "center",
+        "fontWeight": "600",
+        "italic": false
+      },
+      {
+        "id": "front-subtitle",
+        "page": "front",
+        "text": "från vår familj",
+        "x": 50,
+        "y": 88,
+        "fontFamily": "Great Vibes",
+        "fontSize": 22,
+        "color": "#34473E",
+        "align": "center",
+        "fontWeight": "400",
+        "italic": false
+      }
+    ]
+  },
+  {
+    "id": "exp-05-nyar-stjarnnatt-serie",
+    "name": "Stjärnnatt & Champagne (2-sidig serie)",
+    "category": "nyar",
+    "style": "Akvarell & Guld",
+    "description": "Sammanhängande 2-sidig nyårsserie med midnattsblå akvarelltoner, gnistrande guldstjärnor och champagnebubblor.",
+    "backgroundImage": "templates/expansion/exp-05-front.png",
+    "palette": {
+      "primary": "#1D325C",
+      "accent": "#C69F45",
+      "paper": "#FBF8F1",
+      "text": "#1D325C"
+    },
+    "suiteType": "double",
+    "pageBackgrounds": {
+      "front": "templates/expansion/exp-05-front.png",
+      "back": "templates/expansion/exp-05-back.png"
+    },
+    "defaultFormat": "double",
+    "defaultPaperSize": "a5",
+    "photoSlots": [
+      {
+        "id": "front-main",
+        "page": "front",
+        "label": "Infoga foto här",
+        "shape": "arch",
+        "x": 19,
+        "y": 24,
+        "w": 62,
+        "h": 54,
+        "borderColor": "#1D325C",
+        "borderWidth": 2
+      },
+      {
+        "id": "back-photo",
+        "page": "back",
+        "label": "Foto baksida",
+        "shape": "rounded",
+        "x": 24,
+        "y": 20,
+        "w": 52,
+        "h": 40,
+        "borderColor": "#1D325C",
+        "borderWidth": 2
+      }
+    ],
+    "textBlocks": [
+      {
+        "id": "front-title",
+        "page": "front",
+        "text": "Gott Nytt År",
+        "x": 50,
+        "y": 12,
+        "fontFamily": "Playfair Display",
+        "fontSize": 40,
+        "color": "#1D325C",
+        "align": "center",
+        "fontWeight": "600",
+        "italic": false
+      },
+      {
+        "id": "front-subtitle",
+        "page": "front",
+        "text": "från vår familj",
+        "x": 50,
+        "y": 88,
+        "fontFamily": "Great Vibes",
+        "fontSize": 22,
+        "color": "#1D325C",
+        "align": "center",
+        "fontWeight": "400",
+        "italic": false
+      },
+      {
+        "id": "back-line-1",
+        "page": "back",
+        "text": "Skål för det nya året",
+        "x": 50,
+        "y": 70,
+        "fontFamily": "Playfair Display",
+        "fontSize": 18,
+        "color": "#1D325C",
+        "align": "center",
+        "fontWeight": "500",
+        "italic": true
+      },
+      {
+        "id": "back-signature",
+        "page": "back",
+        "text": "från vår familj",
+        "x": 50,
+        "y": 82,
+        "fontFamily": "Great Vibes",
+        "fontSize": 22,
+        "color": "#1D325C",
+        "align": "center",
+        "fontWeight": "400",
+        "italic": false
+      }
+    ]
+  },
+  {
+    "id": "exp-06-nyar-artdeco-guld",
+    "name": "Art Déco Guldram",
+    "category": "nyar",
+    "style": "Art Déco & Guld",
+    "description": "Handmålade guldfärgade art déco-hörn och mjukt champagneskimmer på varmt bomullspapper.",
+    "backgroundImage": "templates/expansion/exp-06-front.png",
+    "palette": {
+      "primary": "#9C7B32",
+      "accent": "#C9A54E",
+      "paper": "#F9F3E4",
+      "text": "#5C471B"
+    },
+    "defaultFormat": "single",
+    "defaultPaperSize": "a5",
+    "photoSlots": [
+      {
+        "id": "front-main",
+        "page": "front",
+        "label": "Infoga foto här",
+        "shape": "rounded",
+        "x": 19,
+        "y": 24,
+        "w": 62,
+        "h": 54,
+        "borderColor": "#9C7B32",
+        "borderWidth": 2
+      }
+    ],
+    "textBlocks": [
+      {
+        "id": "front-title",
+        "page": "front",
+        "text": "Gott Nytt År",
+        "x": 50,
+        "y": 12,
+        "fontFamily": "Playfair Display",
+        "fontSize": 40,
+        "color": "#5C471B",
+        "align": "center",
+        "fontWeight": "600",
+        "italic": false
+      },
+      {
+        "id": "front-subtitle",
+        "page": "front",
+        "text": "från vår familj",
+        "x": 50,
+        "y": 88,
+        "fontFamily": "Great Vibes",
+        "fontSize": 22,
+        "color": "#5C471B",
+        "align": "center",
+        "fontWeight": "400",
+        "italic": false
+      }
+    ]
+  },
+  {
+    "id": "exp-07-fodelsedag-tarta-blommor-serie",
+    "name": "Kalastårta & Rosor (4-sidig serie)",
+    "category": "fodelsedag",
+    "style": "Blommig Akvarell",
+    "description": "Sammanhängande 4-sidig födelsedagsserie med puderrosa trädgårdsrosor, pastellband och gyllene konfetti.",
+    "backgroundImage": "templates/expansion/exp-07-front.png",
+    "palette": {
+      "primary": "#C2757E",
+      "accent": "#C9A04B",
+      "paper": "#FCF8F2",
+      "text": "#6E3F46"
+    },
+    "suiteType": "folded-4",
+    "pageBackgrounds": {
+      "front": "templates/expansion/exp-07-front.png",
+      "inside-left": "templates/expansion/exp-07-il.png",
+      "inside-right": "templates/expansion/exp-07-ir.png",
+      "back": "templates/expansion/exp-07-back.png"
+    },
+    "defaultFormat": "folded-4",
+    "defaultPaperSize": "a4-folded-a5",
+    "photoSlots": [
+      {
+        "id": "front-main",
+        "page": "front",
+        "label": "Infoga foto här",
+        "shape": "arch",
+        "x": 19,
+        "y": 24,
+        "w": 62,
+        "h": 54,
+        "borderColor": "#C2757E",
+        "borderWidth": 2
+      },
+      {
+        "id": "inside-left",
+        "page": "insideLeft",
+        "label": "Foto på insidan",
+        "shape": "rounded",
+        "x": 16,
+        "y": 16,
+        "w": 68,
+        "h": 60,
+        "borderColor": "#C2757E",
+        "borderWidth": 2
+      },
+      {
+        "id": "back-photo",
+        "page": "back",
+        "label": "Foto baksida",
+        "shape": "circle",
+        "x": 25,
+        "y": 22,
+        "w": 50,
+        "h": 37,
+        "borderColor": "#C2757E",
+        "borderWidth": 2
+      }
+    ],
+    "textBlocks": [
+      {
+        "id": "front-title",
+        "page": "front",
+        "text": "Grattis på födelsedagen",
+        "x": 50,
+        "y": 12,
+        "fontFamily": "Playfair Display",
+        "fontSize": 30,
+        "color": "#6E3F46",
+        "align": "center",
+        "fontWeight": "600",
+        "italic": false
+      },
+      {
+        "id": "front-subtitle",
+        "page": "front",
+        "text": "från vår familj",
+        "x": 50,
+        "y": 88,
+        "fontFamily": "Great Vibes",
+        "fontSize": 22,
+        "color": "#6E3F46",
+        "align": "center",
+        "fontWeight": "400",
+        "italic": false
+      },
+      {
+        "id": "inside-left-caption",
+        "page": "insideLeft",
+        "text": "Hipp hipp hurra!",
+        "x": 50,
+        "y": 86,
+        "fontFamily": "Great Vibes",
+        "fontSize": 24,
+        "color": "#6E3F46",
+        "align": "center",
+        "fontWeight": "400",
+        "italic": false
+      },
+      {
+        "id": "inside-right-line-1",
+        "page": "insideRight",
+        "text": "Ett stort och varmt",
+        "x": 50,
+        "y": 38,
+        "fontFamily": "Playfair Display",
+        "fontSize": 22,
+        "color": "#6E3F46",
+        "align": "center",
+        "fontWeight": "500",
+        "italic": true
+      },
+      {
+        "id": "inside-right-line-2",
+        "page": "insideRight",
+        "text": "Grattis på din stora dag",
+        "x": 50,
+        "y": 48,
+        "fontFamily": "Playfair Display",
+        "fontSize": 18,
+        "color": "#6E3F46",
+        "align": "center",
+        "fontWeight": "500",
+        "italic": true
+      },
+      {
+        "id": "inside-right-signature",
+        "page": "insideRight",
+        "text": "från vår familj",
+        "x": 50,
+        "y": 66,
+        "fontFamily": "Great Vibes",
+        "fontSize": 22,
+        "color": "#6E3F46",
+        "align": "center",
+        "fontWeight": "400",
+        "italic": false
+      },
+      {
+        "id": "back-caption",
+        "page": "back",
+        "text": "Grattis på födelsedagen",
+        "x": 50,
+        "y": 70,
+        "fontFamily": "Playfair Display",
+        "fontSize": 16,
+        "color": "#6E3F46",
+        "align": "center",
+        "fontWeight": "500",
+        "italic": true
+      }
+    ]
+  },
+  {
+    "id": "exp-08-fodelsedag-pastellstjarnor",
+    "name": "Nordiska Pastellstjärnor",
+    "category": "fodelsedag",
+    "style": "Minimalistisk Akvarell",
+    "description": "Lekfull skandinavisk akvarell med pastellstjärnor, små hjärtan och guldstänk runt kanten.",
+    "backgroundImage": "templates/expansion/exp-08-front.png",
+    "palette": {
+      "primary": "#6D8DA6",
+      "accent": "#D9969B",
+      "paper": "#FCF9F3",
+      "text": "#4C5E6E"
+    },
+    "defaultFormat": "single",
+    "defaultPaperSize": "a5",
+    "photoSlots": [
+      {
+        "id": "front-main",
+        "page": "front",
+        "label": "Infoga foto här",
+        "shape": "rounded",
+        "x": 19,
+        "y": 24,
+        "w": 62,
+        "h": 54,
+        "borderColor": "#6D8DA6",
+        "borderWidth": 2
+      }
+    ],
+    "textBlocks": [
+      {
+        "id": "front-title",
+        "page": "front",
+        "text": "Grattis!",
+        "x": 50,
+        "y": 12,
+        "fontFamily": "Playfair Display",
+        "fontSize": 44,
+        "color": "#4C5E6E",
+        "align": "center",
+        "fontWeight": "600",
+        "italic": false
+      },
+      {
+        "id": "front-subtitle",
+        "page": "front",
+        "text": "från vår familj",
+        "x": 50,
+        "y": 88,
+        "fontFamily": "Great Vibes",
+        "fontSize": 22,
+        "color": "#4C5E6E",
+        "align": "center",
+        "fontWeight": "400",
+        "italic": false
+      }
+    ]
+  },
+  {
+    "id": "exp-09-tack-pressade-blommor-serie",
+    "name": "Pressade Ängsblommor (2-sidig serie)",
+    "category": "tackkort",
+    "style": "Botanisk Akvarell",
+    "description": "Sammanhängande 2-sidig tackkortsserie med pressade ängsblommor, kamomill och ormbunksblad på krämfärgat papper.",
+    "backgroundImage": "templates/expansion/exp-09-front.png",
+    "palette": {
+      "primary": "#5D7250",
+      "accent": "#C2A14D",
+      "paper": "#FAF6EC",
+      "text": "#46573C"
+    },
+    "suiteType": "double",
+    "pageBackgrounds": {
+      "front": "templates/expansion/exp-09-front.png",
+      "back": "templates/expansion/exp-09-back.png"
+    },
+    "defaultFormat": "double",
+    "defaultPaperSize": "a5",
+    "photoSlots": [
+      {
+        "id": "front-main",
+        "page": "front",
+        "label": "Infoga foto här",
+        "shape": "arch",
+        "x": 19,
+        "y": 24,
+        "w": 62,
+        "h": 54,
+        "borderColor": "#5D7250",
+        "borderWidth": 2
+      },
+      {
+        "id": "back-photo",
+        "page": "back",
+        "label": "Foto baksida",
+        "shape": "rounded",
+        "x": 24,
+        "y": 20,
+        "w": 52,
+        "h": 40,
+        "borderColor": "#5D7250",
+        "borderWidth": 2
+      }
+    ],
+    "textBlocks": [
+      {
+        "id": "front-title",
+        "page": "front",
+        "text": "Stort Tack",
+        "x": 50,
+        "y": 12,
+        "fontFamily": "Playfair Display",
+        "fontSize": 42,
+        "color": "#46573C",
+        "align": "center",
+        "fontWeight": "600",
+        "italic": false
+      },
+      {
+        "id": "front-subtitle",
+        "page": "front",
+        "text": "från vår familj",
+        "x": 50,
+        "y": 88,
+        "fontFamily": "Great Vibes",
+        "fontSize": 22,
+        "color": "#46573C",
+        "align": "center",
+        "fontWeight": "400",
+        "italic": false
+      },
+      {
+        "id": "back-line-1",
+        "page": "back",
+        "text": "Tack av hela vårt hjärta",
+        "x": 50,
+        "y": 70,
+        "fontFamily": "Playfair Display",
+        "fontSize": 18,
+        "color": "#46573C",
+        "align": "center",
+        "fontWeight": "500",
+        "italic": true
+      },
+      {
+        "id": "back-signature",
+        "page": "back",
+        "text": "från vår familj",
+        "x": 50,
+        "y": 82,
+        "fontFamily": "Great Vibes",
+        "fontSize": 22,
+        "color": "#46573C",
+        "align": "center",
+        "fontWeight": "400",
+        "italic": false
+      }
+    ]
+  },
+  {
+    "id": "exp-10-tack-lavendel",
+    "name": "Lavendel & Oliv",
+    "category": "tackkort",
+    "style": "Botanisk Akvarell",
+    "description": "Stillsamma kvistar av lila lavendel och silvergröna olivblad i diagonal komposition på linnefärgat papper.",
+    "backgroundImage": "templates/expansion/exp-10-front.png",
+    "palette": {
+      "primary": "#6F5A8A",
+      "accent": "#7B8C73",
+      "paper": "#FAF7F0",
+      "text": "#534466"
+    },
+    "defaultFormat": "single",
+    "defaultPaperSize": "a5",
+    "photoSlots": [
+      {
+        "id": "front-main",
+        "page": "front",
+        "label": "Infoga foto här",
+        "shape": "rounded",
+        "x": 19,
+        "y": 24,
+        "w": 62,
+        "h": 54,
+        "borderColor": "#6F5A8A",
+        "borderWidth": 2
+      }
+    ],
+    "textBlocks": [
+      {
+        "id": "front-title",
+        "page": "front",
+        "text": "Varmt Tack",
+        "x": 50,
+        "y": 12,
+        "fontFamily": "Playfair Display",
+        "fontSize": 40,
+        "color": "#534466",
+        "align": "center",
+        "fontWeight": "600",
+        "italic": false
+      },
+      {
+        "id": "front-subtitle",
+        "page": "front",
+        "text": "från vår familj",
+        "x": 50,
+        "y": 88,
+        "fontFamily": "Great Vibes",
+        "fontSize": 22,
+        "color": "#534466",
+        "align": "center",
+        "fontWeight": "400",
+        "italic": false
+      }
+    ]
+  },
+  {
+    "id": "exp-11-dop-luftballong-serie",
+    "name": "Luftballong & Moln (4-sidig serie)",
+    "category": "dop",
+    "style": "Drömsk Akvarell",
+    "description": "Sammanhängande 4-sidig dopserie med pastellfärgade luftballonger, fluffiga moln och små guldstjärnor.",
+    "backgroundImage": "templates/expansion/exp-11-front.png",
+    "palette": {
+      "primary": "#6E859A",
+      "accent": "#C7A458",
+      "paper": "#FAF6EE",
+      "text": "#4C5E70"
+    },
+    "suiteType": "folded-4",
+    "pageBackgrounds": {
+      "front": "templates/expansion/exp-11-front.png",
+      "inside-left": "templates/expansion/exp-11-il.png",
+      "inside-right": "templates/expansion/exp-11-ir.png",
+      "back": "templates/expansion/exp-11-back.png"
+    },
+    "defaultFormat": "folded-4",
+    "defaultPaperSize": "a4-folded-a5",
+    "photoSlots": [
+      {
+        "id": "front-main",
+        "page": "front",
+        "label": "Infoga foto här",
+        "shape": "arch",
+        "x": 19,
+        "y": 24,
+        "w": 62,
+        "h": 54,
+        "borderColor": "#6E859A",
+        "borderWidth": 2
+      },
+      {
+        "id": "inside-left",
+        "page": "insideLeft",
+        "label": "Foto på insidan",
+        "shape": "rounded",
+        "x": 16,
+        "y": 16,
+        "w": 68,
+        "h": 60,
+        "borderColor": "#6E859A",
+        "borderWidth": 2
+      },
+      {
+        "id": "back-photo",
+        "page": "back",
+        "label": "Foto baksida",
+        "shape": "circle",
+        "x": 25,
+        "y": 22,
+        "w": 50,
+        "h": 37,
+        "borderColor": "#6E859A",
+        "borderWidth": 2
+      }
+    ],
+    "textBlocks": [
+      {
+        "id": "front-title",
+        "page": "front",
+        "text": "Välkommen till världen",
+        "x": 50,
+        "y": 12,
+        "fontFamily": "Playfair Display",
+        "fontSize": 30,
+        "color": "#4C5E70",
+        "align": "center",
+        "fontWeight": "600",
+        "italic": false
+      },
+      {
+        "id": "front-subtitle",
+        "page": "front",
+        "text": "från vår familj",
+        "x": 50,
+        "y": 88,
+        "fontFamily": "Great Vibes",
+        "fontSize": 22,
+        "color": "#4C5E70",
+        "align": "center",
+        "fontWeight": "400",
+        "italic": false
+      },
+      {
+        "id": "inside-left-caption",
+        "page": "insideLeft",
+        "text": "Ett litet mirakel",
+        "x": 50,
+        "y": 86,
+        "fontFamily": "Great Vibes",
+        "fontSize": 24,
+        "color": "#4C5E70",
+        "align": "center",
+        "fontWeight": "400",
+        "italic": false
+      },
+      {
+        "id": "inside-right-line-1",
+        "page": "insideRight",
+        "text": "Varmt välkommen till",
+        "x": 50,
+        "y": 38,
+        "fontFamily": "Playfair Display",
+        "fontSize": 22,
+        "color": "#4C5E70",
+        "align": "center",
+        "fontWeight": "500",
+        "italic": true
+      },
+      {
+        "id": "inside-right-line-2",
+        "page": "insideRight",
+        "text": "vår lilla stjärnas dopdag",
+        "x": 50,
+        "y": 48,
+        "fontFamily": "Playfair Display",
+        "fontSize": 18,
+        "color": "#4C5E70",
+        "align": "center",
+        "fontWeight": "500",
+        "italic": true
+      },
+      {
+        "id": "inside-right-signature",
+        "page": "insideRight",
+        "text": "från vår familj",
+        "x": 50,
+        "y": 66,
+        "fontFamily": "Great Vibes",
+        "fontSize": 22,
+        "color": "#4C5E70",
+        "align": "center",
+        "fontWeight": "400",
+        "italic": false
+      },
+      {
+        "id": "back-caption",
+        "page": "back",
+        "text": "Tack för att ni firar med oss",
+        "x": 50,
+        "y": 70,
+        "fontFamily": "Playfair Display",
+        "fontSize": 16,
+        "color": "#4C5E70",
+        "align": "center",
+        "fontWeight": "500",
+        "italic": true
+      }
+    ]
+  },
+  {
+    "id": "exp-12-dop-lilla-nalle",
+    "name": "Lilla Nalle & Gröna Kvistar",
+    "category": "dop",
+    "style": "Sagolik Akvarell",
+    "description": "Söt sagoakvarell med en liten beige nalle och späda eukalyptuskvistar på varmt elfenbenspapper.",
+    "backgroundImage": "templates/expansion/exp-12-front.png",
+    "palette": {
+      "primary": "#7D8B74",
+      "accent": "#B5936F",
+      "paper": "#FAF7F0",
+      "text": "#586352"
+    },
+    "defaultFormat": "single",
+    "defaultPaperSize": "a5",
+    "photoSlots": [
+      {
+        "id": "front-main",
+        "page": "front",
+        "label": "Infoga foto här",
+        "shape": "rounded",
+        "x": 19,
+        "y": 24,
+        "w": 62,
+        "h": 54,
+        "borderColor": "#7D8B74",
+        "borderWidth": 2
+      }
+    ],
+    "textBlocks": [
+      {
+        "id": "front-title",
+        "page": "front",
+        "text": "Välkommen lilla vän",
+        "x": 50,
+        "y": 12,
+        "fontFamily": "Playfair Display",
+        "fontSize": 32,
+        "color": "#586352",
+        "align": "center",
+        "fontWeight": "600",
+        "italic": false
+      },
+      {
+        "id": "front-subtitle",
+        "page": "front",
+        "text": "från vår familj",
+        "x": 50,
+        "y": 88,
+        "fontFamily": "Great Vibes",
+        "fontSize": 22,
+        "color": "#586352",
+        "align": "center",
+        "fontWeight": "400",
+        "italic": false
+      }
+    ]
+  },
+  {
+    "id": "exp-13-brollop-guldvalv-serie",
+    "name": "Eukalyptus & Guldvalv (2-sidig serie)",
+    "category": "brollop",
+    "style": "Romantisk Akvarell",
+    "description": "Sammanhängande 2-sidig bröllopsserie med salviagrön eukalyptus, vita blommor och handmålade gulddetaljer.",
+    "backgroundImage": "templates/expansion/exp-13-front.png",
+    "palette": {
+      "primary": "#5E7361",
+      "accent": "#C4A04A",
+      "paper": "#FAF8F2",
+      "text": "#445446"
+    },
+    "suiteType": "double",
+    "pageBackgrounds": {
+      "front": "templates/expansion/exp-13-front.png",
+      "back": "templates/expansion/exp-13-back.png"
+    },
+    "defaultFormat": "double",
+    "defaultPaperSize": "a5",
+    "photoSlots": [
+      {
+        "id": "front-main",
+        "page": "front",
+        "label": "Infoga foto här",
+        "shape": "arch",
+        "x": 19,
+        "y": 24,
+        "w": 62,
+        "h": 54,
+        "borderColor": "#5E7361",
+        "borderWidth": 2
+      },
+      {
+        "id": "back-photo",
+        "page": "back",
+        "label": "Foto baksida",
+        "shape": "rounded",
+        "x": 24,
+        "y": 20,
+        "w": 52,
+        "h": 40,
+        "borderColor": "#5E7361",
+        "borderWidth": 2
+      }
+    ],
+    "textBlocks": [
+      {
+        "id": "front-title",
+        "page": "front",
+        "text": "Kärlek & Lycka",
+        "x": 50,
+        "y": 12,
+        "fontFamily": "Playfair Display",
+        "fontSize": 38,
+        "color": "#445446",
+        "align": "center",
+        "fontWeight": "600",
+        "italic": false
+      },
+      {
+        "id": "front-subtitle",
+        "page": "front",
+        "text": "från vår familj",
+        "x": 50,
+        "y": 88,
+        "fontFamily": "Great Vibes",
+        "fontSize": 22,
+        "color": "#445446",
+        "align": "center",
+        "fontWeight": "400",
+        "italic": false
+      },
+      {
+        "id": "back-line-1",
+        "page": "back",
+        "text": "Varmaste gratulationer",
+        "x": 50,
+        "y": 70,
+        "fontFamily": "Playfair Display",
+        "fontSize": 18,
+        "color": "#445446",
+        "align": "center",
+        "fontWeight": "500",
+        "italic": true
+      },
+      {
+        "id": "back-signature",
+        "page": "back",
+        "text": "från vår familj",
+        "x": 50,
+        "y": 82,
+        "fontFamily": "Great Vibes",
+        "fontSize": 22,
+        "color": "#445446",
+        "align": "center",
+        "fontWeight": "400",
+        "italic": false
+      }
+    ]
+  },
+  {
+    "id": "exp-14-brollop-hortensia",
+    "name": "Blå Hortensia & Pärla",
+    "category": "brollop",
+    "style": "Botanisk Akvarell",
+    "description": "Mjukt dammblå hortensia, vita luktärter och silvergröna blad på varmt elfenbensfärgat papper.",
+    "backgroundImage": "templates/expansion/exp-14-front.png",
+    "palette": {
+      "primary": "#5B7896",
+      "accent": "#8A9C8E",
+      "paper": "#FAF8F3",
+      "text": "#40566E"
+    },
+    "defaultFormat": "single",
+    "defaultPaperSize": "a5",
+    "photoSlots": [
+      {
+        "id": "front-main",
+        "page": "front",
+        "label": "Infoga foto här",
+        "shape": "rounded",
+        "x": 19,
+        "y": 24,
+        "w": 62,
+        "h": 54,
+        "borderColor": "#5B7896",
+        "borderWidth": 2
+      }
+    ],
+    "textBlocks": [
+      {
+        "id": "front-title",
+        "page": "front",
+        "text": "Stort Grattis",
+        "x": 50,
+        "y": 12,
+        "fontFamily": "Playfair Display",
+        "fontSize": 40,
+        "color": "#40566E",
+        "align": "center",
+        "fontWeight": "600",
+        "italic": false
+      },
+      {
+        "id": "front-subtitle",
+        "page": "front",
+        "text": "från vår familj",
+        "x": 50,
+        "y": 88,
+        "fontFamily": "Great Vibes",
+        "fontSize": 22,
+        "color": "#40566E",
+        "align": "center",
+        "fontWeight": "400",
+        "italic": false
+      }
+    ]
+  },
+  {
+    "id": "exp-15-inbjudan-tradgardsfest-serie",
+    "name": "Trädgårdsfest & Ljusslinga (2-sidig serie)",
+    "category": "inbjudan",
+    "style": "Sommarakvarell",
+    "description": "Sammanhängande 2-sidig inbjudningsserie med glödande ljusslinga i överkant och frodig trädgårdsgrönska.",
+    "backgroundImage": "templates/expansion/exp-15-front.png",
+    "palette": {
+      "primary": "#5A7254",
+      "accent": "#CFA24E",
+      "paper": "#FAF5E8",
+      "text": "#41543D"
+    },
+    "suiteType": "double",
+    "pageBackgrounds": {
+      "front": "templates/expansion/exp-15-front.png",
+      "back": "templates/expansion/exp-15-back.png"
+    },
+    "defaultFormat": "double",
+    "defaultPaperSize": "a5",
+    "photoSlots": [
+      {
+        "id": "front-main",
+        "page": "front",
+        "label": "Infoga foto här",
+        "shape": "arch",
+        "x": 19,
+        "y": 24,
+        "w": 62,
+        "h": 54,
+        "borderColor": "#5A7254",
+        "borderWidth": 2
+      },
+      {
+        "id": "back-photo",
+        "page": "back",
+        "label": "Foto baksida",
+        "shape": "rounded",
+        "x": 24,
+        "y": 20,
+        "w": 52,
+        "h": 40,
+        "borderColor": "#5A7254",
+        "borderWidth": 2
+      }
+    ],
+    "textBlocks": [
+      {
+        "id": "front-title",
+        "page": "front",
+        "text": "Välkommen på fest",
+        "x": 50,
+        "y": 12,
+        "fontFamily": "Playfair Display",
+        "fontSize": 36,
+        "color": "#41543D",
+        "align": "center",
+        "fontWeight": "600",
+        "italic": false
+      },
+      {
+        "id": "front-subtitle",
+        "page": "front",
+        "text": "från vår familj",
+        "x": 50,
+        "y": 88,
+        "fontFamily": "Great Vibes",
+        "fontSize": 22,
+        "color": "#41543D",
+        "align": "center",
+        "fontWeight": "400",
+        "italic": false
+      },
+      {
+        "id": "back-line-1",
+        "page": "back",
+        "text": "Vi ser fram emot att fira med er",
+        "x": 50,
+        "y": 70,
+        "fontFamily": "Playfair Display",
+        "fontSize": 18,
+        "color": "#41543D",
+        "align": "center",
+        "fontWeight": "500",
+        "italic": true
+      },
+      {
+        "id": "back-signature",
+        "page": "back",
+        "text": "från vår familj",
+        "x": 50,
+        "y": 82,
+        "fontFamily": "Great Vibes",
+        "fontSize": 22,
+        "color": "#41543D",
+        "align": "center",
+        "fontWeight": "400",
+        "italic": false
+      }
+    ]
+  },
+  {
+    "id": "exp-16-inbjudan-cocktail-guld",
+    "name": "Kvällsdrink & Guldskimmer",
+    "category": "inbjudan",
+    "style": "Festlig Akvarell",
+    "description": "Chic inbjudan med bärnstensgyllene akvarellornament och mjukt champagneskimmer på varmt pergament.",
+    "backgroundImage": "templates/expansion/exp-16-front.png",
+    "palette": {
+      "primary": "#9B742E",
+      "accent": "#C99F45",
+      "paper": "#FAF5EA",
+      "text": "#664C1D"
+    },
+    "defaultFormat": "single",
+    "defaultPaperSize": "a5",
+    "photoSlots": [
+      {
+        "id": "front-main",
+        "page": "front",
+        "label": "Infoga foto här",
+        "shape": "rounded",
+        "x": 19,
+        "y": 24,
+        "w": 62,
+        "h": 54,
+        "borderColor": "#9B742E",
+        "borderWidth": 2
+      }
+    ],
+    "textBlocks": [
+      {
+        "id": "front-title",
+        "page": "front",
+        "text": "Inbjudan",
+        "x": 50,
+        "y": 12,
+        "fontFamily": "Playfair Display",
+        "fontSize": 44,
+        "color": "#664C1D",
+        "align": "center",
+        "fontWeight": "600",
+        "italic": false
+      },
+      {
+        "id": "front-subtitle",
+        "page": "front",
+        "text": "från vår familj",
+        "x": 50,
+        "y": 88,
+        "fontFamily": "Great Vibes",
+        "fontSize": 22,
+        "color": "#664C1D",
+        "align": "center",
+        "fontWeight": "400",
+        "italic": false
+      }
+    ]
+  },
+  {
+    "id": "exp-17-pask-harunge-serie",
+    "name": "Lilla Harungen & Våräng (2-sidig serie)",
+    "category": "pask",
+    "style": "Sagolik Akvarell",
+    "description": "Sammanhängande 2-sidig påskserie med söt liten harunge bland vårblommor och ängsgräs på varmt krämfärgat papper.",
+    "backgroundImage": "templates/expansion/exp-17-front.png",
+    "palette": {
+      "primary": "#6D8256",
+      "accent": "#CFA544",
+      "paper": "#FAF6EB",
+      "text": "#4D5E3C"
+    },
+    "suiteType": "double",
+    "pageBackgrounds": {
+      "front": "templates/expansion/exp-17-front.png",
+      "back": "templates/expansion/exp-17-back.png"
+    },
+    "defaultFormat": "double",
+    "defaultPaperSize": "a5",
+    "photoSlots": [
+      {
+        "id": "front-main",
+        "page": "front",
+        "label": "Infoga foto här",
+        "shape": "arch",
+        "x": 19,
+        "y": 24,
+        "w": 62,
+        "h": 54,
+        "borderColor": "#6D8256",
+        "borderWidth": 2
+      },
+      {
+        "id": "back-photo",
+        "page": "back",
+        "label": "Foto baksida",
+        "shape": "rounded",
+        "x": 24,
+        "y": 20,
+        "w": 52,
+        "h": 40,
+        "borderColor": "#6D8256",
+        "borderWidth": 2
+      }
+    ],
+    "textBlocks": [
+      {
+        "id": "front-title",
+        "page": "front",
+        "text": "Glad Påsk",
+        "x": 50,
+        "y": 12,
+        "fontFamily": "Playfair Display",
+        "fontSize": 42,
+        "color": "#4D5E3C",
+        "align": "center",
+        "fontWeight": "600",
+        "italic": false
+      },
+      {
+        "id": "front-subtitle",
+        "page": "front",
+        "text": "från vår familj",
+        "x": 50,
+        "y": 88,
+        "fontFamily": "Great Vibes",
+        "fontSize": 22,
+        "color": "#4D5E3C",
+        "align": "center",
+        "fontWeight": "400",
+        "italic": false
+      },
+      {
+        "id": "back-line-1",
+        "page": "back",
+        "text": "En solig och Glad Påsk",
+        "x": 50,
+        "y": 70,
+        "fontFamily": "Playfair Display",
+        "fontSize": 18,
+        "color": "#4D5E3C",
+        "align": "center",
+        "fontWeight": "500",
+        "italic": true
+      },
+      {
+        "id": "back-signature",
+        "page": "back",
+        "text": "från vår familj",
+        "x": 50,
+        "y": 82,
+        "fontFamily": "Great Vibes",
+        "fontSize": 22,
+        "color": "#4D5E3C",
+        "align": "center",
+        "fontWeight": "400",
+        "italic": false
+      }
+    ]
+  },
+  {
+    "id": "exp-18-pask-korsbarsblom",
+    "name": "Körsbärsblom & Vårsol",
+    "category": "pask",
+    "style": "Botanisk Akvarell",
+    "description": "Skira rosa körsbärsblomskvistar och gyllene pollenstänk på mjukt elfenbenspapper.",
+    "backgroundImage": "templates/expansion/exp-18-front.png",
+    "palette": {
+      "primary": "#B8727E",
+      "accent": "#C9A14A",
+      "paper": "#FCF8F3",
+      "text": "#7D4A53"
+    },
+    "defaultFormat": "single",
+    "defaultPaperSize": "a5",
+    "photoSlots": [
+      {
+        "id": "front-main",
+        "page": "front",
+        "label": "Infoga foto här",
+        "shape": "rounded",
+        "x": 19,
+        "y": 24,
+        "w": 62,
+        "h": 54,
+        "borderColor": "#B8727E",
+        "borderWidth": 2
+      }
+    ],
+    "textBlocks": [
+      {
+        "id": "front-title",
+        "page": "front",
+        "text": "Glad Påsk",
+        "x": 50,
+        "y": 12,
+        "fontFamily": "Playfair Display",
+        "fontSize": 42,
+        "color": "#7D4A53",
+        "align": "center",
+        "fontWeight": "600",
+        "italic": false
+      },
+      {
+        "id": "front-subtitle",
+        "page": "front",
+        "text": "från vår familj",
+        "x": 50,
+        "y": 88,
+        "fontFamily": "Great Vibes",
+        "fontSize": 22,
+        "color": "#7D4A53",
+        "align": "center",
+        "fontWeight": "400",
+        "italic": false
+      }
+    ]
+  },
+  {
+    "id": "exp-19-midsommar-stuga-serie",
+    "name": "Röd Stuga & Björkkrans (2-sidig serie)",
+    "category": "midsommar",
+    "style": "Svensk Sommarakvarell",
+    "description": "Sammanhängande 2-sidig midsommarserie med björklöv, prästkragar, blåklint och en liten röd sommarstuga.",
+    "backgroundImage": "templates/expansion/exp-19-front.png",
+    "palette": {
+      "primary": "#496B42",
+      "accent": "#3B669E",
+      "paper": "#FAF7EE",
+      "text": "#355030"
+    },
+    "suiteType": "double",
+    "pageBackgrounds": {
+      "front": "templates/expansion/exp-19-front.png",
+      "back": "templates/expansion/exp-19-back.png"
+    },
+    "defaultFormat": "double",
+    "defaultPaperSize": "a5",
+    "photoSlots": [
+      {
+        "id": "front-main",
+        "page": "front",
+        "label": "Infoga foto här",
+        "shape": "arch",
+        "x": 19,
+        "y": 24,
+        "w": 62,
+        "h": 54,
+        "borderColor": "#496B42",
+        "borderWidth": 2
+      },
+      {
+        "id": "back-photo",
+        "page": "back",
+        "label": "Foto baksida",
+        "shape": "rounded",
+        "x": 24,
+        "y": 20,
+        "w": 52,
+        "h": 40,
+        "borderColor": "#496B42",
+        "borderWidth": 2
+      }
+    ],
+    "textBlocks": [
+      {
+        "id": "front-title",
+        "page": "front",
+        "text": "Glad Midsommar",
+        "x": 50,
+        "y": 12,
+        "fontFamily": "Playfair Display",
+        "fontSize": 36,
+        "color": "#355030",
+        "align": "center",
+        "fontWeight": "600",
+        "italic": false
+      },
+      {
+        "id": "front-subtitle",
+        "page": "front",
+        "text": "från vår familj",
+        "x": 50,
+        "y": 88,
+        "fontFamily": "Great Vibes",
+        "fontSize": 22,
+        "color": "#355030",
+        "align": "center",
+        "fontWeight": "400",
+        "italic": false
+      },
+      {
+        "id": "back-line-1",
+        "page": "back",
+        "text": "Sköna sommardagar önskas",
+        "x": 50,
+        "y": 70,
+        "fontFamily": "Playfair Display",
+        "fontSize": 18,
+        "color": "#355030",
+        "align": "center",
+        "fontWeight": "500",
+        "italic": true
+      },
+      {
+        "id": "back-signature",
+        "page": "back",
+        "text": "från vår familj",
+        "x": 50,
+        "y": 82,
+        "fontFamily": "Great Vibes",
+        "fontSize": 22,
+        "color": "#355030",
+        "align": "center",
+        "fontWeight": "400",
+        "italic": false
+      }
+    ]
+  },
+  {
+    "id": "exp-20-midsommar-fjaril",
+    "name": "Sommarfjäril & Ängsblom",
+    "category": "midsommar",
+    "style": "Nordisk Akvarell",
+    "description": "Luftig svensk sommarakvarell med blåklockor, prästkragar, klöver och små fjärilar på pärlkräm.",
+    "backgroundImage": "templates/expansion/exp-20-front.png",
+    "palette": {
+      "primary": "#4D7094",
+      "accent": "#6C8B5A",
+      "paper": "#FBF9F2",
+      "text": "#395470"
+    },
+    "defaultFormat": "single",
+    "defaultPaperSize": "a5",
+    "photoSlots": [
+      {
+        "id": "front-main",
+        "page": "front",
+        "label": "Infoga foto här",
+        "shape": "rounded",
+        "x": 19,
+        "y": 24,
+        "w": 62,
+        "h": 54,
+        "borderColor": "#4D7094",
+        "borderWidth": 2
+      }
+    ],
+    "textBlocks": [
+      {
+        "id": "front-title",
+        "page": "front",
+        "text": "Glad Midsommar",
+        "x": 50,
+        "y": 12,
+        "fontFamily": "Playfair Display",
+        "fontSize": 36,
+        "color": "#395470",
+        "align": "center",
+        "fontWeight": "600",
+        "italic": false
+      },
+      {
+        "id": "front-subtitle",
+        "page": "front",
+        "text": "från vår familj",
+        "x": 50,
+        "y": 88,
+        "fontFamily": "Great Vibes",
+        "fontSize": 22,
+        "color": "#395470",
+        "align": "center",
+        "fontWeight": "400",
+        "italic": false
+      }
+    ]
+  },
+  {
+    "id": "exp-21-halloween-stjarnhatt-serie",
+    "name": "Magisk Höstnatt (2-sidig serie)",
+    "category": "halloween",
+    "style": "Sagolik Akvarell",
+    "description": "Sammanhängande 2-sidig halloweenserie med gyllene månskära, stjärnor, höstkvistar och midnattslila akvarelltoner.",
+    "backgroundImage": "templates/expansion/exp-21-front.png",
+    "palette": {
+      "primary": "#4B3B6B",
+      "accent": "#C49540",
+      "paper": "#F2E7D3",
+      "text": "#3B2D54"
+    },
+    "suiteType": "double",
+    "pageBackgrounds": {
+      "front": "templates/expansion/exp-21-front.png",
+      "back": "templates/expansion/exp-21-back.png"
+    },
+    "defaultFormat": "double",
+    "defaultPaperSize": "a5",
+    "photoSlots": [
+      {
+        "id": "front-main",
+        "page": "front",
+        "label": "Infoga foto här",
+        "shape": "arch",
+        "x": 19,
+        "y": 24,
+        "w": 62,
+        "h": 54,
+        "borderColor": "#4B3B6B",
+        "borderWidth": 2
+      },
+      {
+        "id": "back-photo",
+        "page": "back",
+        "label": "Foto baksida",
+        "shape": "rounded",
+        "x": 24,
+        "y": 20,
+        "w": 52,
+        "h": 40,
+        "borderColor": "#4B3B6B",
+        "borderWidth": 2
+      }
+    ],
+    "textBlocks": [
+      {
+        "id": "front-title",
+        "page": "front",
+        "text": "Glad Halloween",
+        "x": 50,
+        "y": 12,
+        "fontFamily": "Playfair Display",
+        "fontSize": 36,
+        "color": "#3B2D54",
+        "align": "center",
+        "fontWeight": "600",
+        "italic": false
+      },
+      {
+        "id": "front-subtitle",
+        "page": "front",
+        "text": "från vår familj",
+        "x": 50,
+        "y": 88,
+        "fontFamily": "Great Vibes",
+        "fontSize": 22,
+        "color": "#3B2D54",
+        "align": "center",
+        "fontWeight": "400",
+        "italic": false
+      },
+      {
+        "id": "back-line-1",
+        "page": "back",
+        "text": "Bus eller godis!",
+        "x": 50,
+        "y": 70,
+        "fontFamily": "Playfair Display",
+        "fontSize": 18,
+        "color": "#3B2D54",
+        "align": "center",
+        "fontWeight": "500",
+        "italic": true
+      },
+      {
+        "id": "back-signature",
+        "page": "back",
+        "text": "från vår familj",
+        "x": 50,
+        "y": 82,
+        "fontFamily": "Great Vibes",
+        "fontSize": 22,
+        "color": "#3B2D54",
+        "align": "center",
+        "fontWeight": "400",
+        "italic": false
+      }
+    ]
+  },
+  {
+    "id": "exp-22-halloween-hostbotanik",
+    "name": "Höstkrans & Kopparlöv",
+    "category": "halloween",
+    "style": "Botanisk Höstakvarell",
+    "description": "Stilren höstakvarell med kopparfärgade eklöv, nypon, vita minipumpor och guldstänk på varm elfenben.",
+    "backgroundImage": "templates/expansion/exp-22-front.png",
+    "palette": {
+      "primary": "#A34F28",
+      "accent": "#C49642",
+      "paper": "#FAF5EB",
+      "text": "#6E341A"
+    },
+    "defaultFormat": "single",
+    "defaultPaperSize": "a5",
+    "photoSlots": [
+      {
+        "id": "front-main",
+        "page": "front",
+        "label": "Infoga foto här",
+        "shape": "rounded",
+        "x": 19,
+        "y": 24,
+        "w": 62,
+        "h": 54,
+        "borderColor": "#A34F28",
+        "borderWidth": 2
+      }
+    ],
+    "textBlocks": [
+      {
+        "id": "front-title",
+        "page": "front",
+        "text": "Glad Halloween",
+        "x": 50,
+        "y": 12,
+        "fontFamily": "Playfair Display",
+        "fontSize": 36,
+        "color": "#6E341A",
+        "align": "center",
+        "fontWeight": "600",
+        "italic": false
+      },
+      {
+        "id": "front-subtitle",
+        "page": "front",
+        "text": "från vår familj",
+        "x": 50,
+        "y": 88,
+        "fontFamily": "Great Vibes",
+        "fontSize": 22,
+        "color": "#6E341A",
+        "align": "center",
+        "fontWeight": "400",
+        "italic": false
+      }
+    ]
+  }
+]
