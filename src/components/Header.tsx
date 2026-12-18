@@ -48,7 +48,7 @@ export const Header: React.FC<HeaderProps> = ({
           <button
             type="button"
             onClick={onToggleGalleryMobile}
-            className="lg:hidden inline-flex items-center justify-center rounded-lg border border-[#DDD6C9] bg-white p-2 text-[#2C332E] hover:bg-[#F3EFE8]"
+            className="hidden items-center justify-center rounded-lg border border-[#DDD6C9] bg-white p-2 text-[#2C332E] hover:bg-[#F3EFE8]"
             title={showGalleryMobile ? 'Dölj mallar' : 'Visa mallar'}
           >
             <PanelLeft className="h-4 w-4" />
@@ -75,7 +75,7 @@ export const Header: React.FC<HeaderProps> = ({
         {/* Center: Extensible category navigation */}
         <nav
           aria-label="Kortkategorier"
-          className="hidden min-w-0 md:flex items-center gap-1 overflow-x-auto rounded-full border border-[#E5DFD5] bg-[#F2EEE7] p-1"
+          className="no-scrollbar hidden min-w-0 md:flex items-center gap-1 overflow-x-auto rounded-full border border-[#E5DFD5] bg-[#F2EEE7] p-1"
         >
           {CARD_CATEGORIES.map((cat) => {
             const isActive = cat.id === activeCategory;
@@ -157,7 +157,7 @@ export const Header: React.FC<HeaderProps> = ({
       </div>
 
       {/* Mobile category row */}
-      <div className="flex md:hidden items-center gap-1 overflow-x-auto border-t border-[#ECE7DE] px-3 py-1.5 bg-[#F6F3EE]">
+      <div className="no-scrollbar flex md:hidden items-center gap-1 overflow-x-auto border-t border-[#ECE7DE] px-3 py-1.5 bg-[#F6F3EE]">
         {CARD_CATEGORIES.map((cat) => {
           const isActive = cat.id === activeCategory;
           return (
@@ -179,8 +179,8 @@ export const Header: React.FC<HeaderProps> = ({
         })}
       </div>
       {/* Format switcher row: always visible */}
-      <div className="flex items-center gap-2 overflow-x-auto border-t border-[#ECE7DE] bg-[#F6F3EE] px-3 py-1.5 sm:px-5">
-        <span className="shrink-0 text-[11px] font-semibold uppercase tracking-wider text-[#6E6960]">
+      <div className="no-scrollbar flex items-center gap-2 overflow-x-auto border-t border-[#ECE7DE] bg-[#F6F3EE] px-3 py-1 max-lg:justify-center sm:px-5 lg:py-1.5">
+        <span className="shrink-0 text-[11px] font-semibold uppercase tracking-wider text-[#6E6960] max-lg:hidden">
           Kortformat
         </span>
         <FormatSwitcher value={format} onChange={onChangeFormat} size="sm" />

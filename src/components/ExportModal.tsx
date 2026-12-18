@@ -132,8 +132,8 @@ export const ExportModal: React.FC<ExportModalProps> = ({
   const jpgPage: PageKey = formatDef.pages.includes(activePage) ? activePage : 'front';
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-xs">
-      <div className="relative w-full max-w-lg overflow-hidden rounded-2xl border border-[#E2DBD0] bg-[#FAF8F4] shadow-2xl">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-xs max-lg:p-2">
+      <div className="relative w-full max-w-lg overflow-hidden rounded-2xl max-lg:max-h-[92dvh] max-lg:flex max-lg:flex-col border border-[#E2DBD0] bg-[#FAF8F4] shadow-2xl">
         {/* Header */}
         <div className="flex items-center justify-between border-b border-[#E7E1D6] bg-white px-5 py-4">
           <div>
@@ -147,13 +147,13 @@ export const ExportModal: React.FC<ExportModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg p-1.5 text-[#6E6960] hover:bg-[#F3EFE7] hover:text-[#1E2A23]"
+            className="rounded-lg p-1.5 text-[#6E6960] hover:bg-[#F3EFE7] hover:text-[#1E2A23] max-lg:p-2.5"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
-        <div className="space-y-4 p-5 max-h-[80vh] overflow-y-auto">
+        <div className="space-y-4 p-5 max-h-[80vh] overflow-y-auto max-lg:max-h-none max-lg:min-h-0 max-lg:flex-1 max-lg:p-3">
           {project.format === 'folded-4' && (
             <div className="rounded-xl border-2 border-[#234333] bg-white p-4 shadow-sm">
               <div className="text-sm font-bold text-[#1E2A23]">

@@ -295,6 +295,7 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
           maxWidth: aspectRatio >= 1 ? '580px' : '470px',
           aspectRatio: `${dims.widthMm} / ${dims.heightMm}`,
           backgroundColor: project.palette.paper || '#FFFFFF',
+          touchAction: 'manipulation',
         }}
       >
         {/* Page background artwork (dedicated per page, or front background) */}
@@ -366,6 +367,7 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
                   slot.photo ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'
                 }`}
                 style={{
+                  touchAction: 'none',
                   borderRadius,
                   border:
                     bw > 0 && !fade
@@ -422,7 +424,8 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
                   <button
                     type="button"
                     onPointerDown={(e) => startSlotMove(e, slot)}
-                    className="absolute -left-2.5 -top-2.5 z-20 flex h-6 w-6 cursor-move items-center justify-center rounded-full bg-[#234333] text-white shadow-md hover:bg-[#1A3326]"
+                    style={{ touchAction: 'none' }}
+                    className="absolute -left-2.5 -top-2.5 z-20 flex h-6 w-6 max-lg:h-8 max-lg:w-8 cursor-move items-center justify-center rounded-full bg-[#234333] text-white shadow-md hover:bg-[#1A3326]"
                     title="Flytta fotoram"
                   >
                     <Move className="h-3 w-3" />
@@ -444,7 +447,8 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
 
                   <div
                     onPointerDown={(e) => startSlotResize(e, slot)}
-                    className="absolute -bottom-2 -right-2 z-20 h-4 w-4 cursor-nwse-resize rounded-sm border-2 border-white bg-[#234333] shadow-md"
+                    style={{ touchAction: 'none' }}
+                    className="absolute -bottom-2 -right-2 z-20 h-4 w-4 max-lg:h-7 max-lg:w-7 cursor-nwse-resize rounded-sm border-2 border-white bg-[#234333] shadow-md"
                     title="Ändra storlek på fotoram"
                   />
                 </>
@@ -481,6 +485,7 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
                 setEditingTextId(tb.id);
               }}
               style={{
+                touchAction: 'none',
                 left: `${tb.x}%`,
                 top: `${tb.y}%`,
                 transform: `translate(${translateX}, -50%)`,

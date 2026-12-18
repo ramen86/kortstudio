@@ -53,7 +53,8 @@ export const FormatSwitcher: React.FC<FormatSwitcherProps> = ({
         >
           <span>
             <span className="hidden xl:inline">{f.label}</span>
-            <span className="xl:hidden">{f.shortLabel}</span>
+            <span className="hidden lg:inline xl:hidden">{f.shortLabel}</span>
+            <span className="lg:hidden">{f.id === 'folded-4' ? 'Vikt 4 s.' : f.shortLabel}</span>
           </span>
           {showHints && (
             <span className={'text-[9px] font-normal ' + (active ? 'text-white/80' : 'text-[#7A756B]')}>

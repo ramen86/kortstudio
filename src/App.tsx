@@ -1,5 +1,5 @@
 import React from 'react';
-import { BookOpen, Eye, Layers, Sparkles } from 'lucide-react';
+import { BookOpen, Eye, ImagePlus, Layers, LayoutTemplate, Pencil, Sparkles, Type } from 'lucide-react';
 import {
   CardFormat,
   CardProject,
@@ -202,6 +202,8 @@ export default function App() {
 
   const [toast, setToast] = React.useState<string | null>(null);
   const [showGalleryMobile, setShowGalleryMobile] = React.useState(false);
+  // Mobile (< lg) bottom tab navigation: Mallar / Kort / Redigera
+  const [mobileTab, setMobileTab] = React.useState<'templates' | 'card' | 'edit'>('card');
 
   const showToast = React.useCallback((msg: string) => {
     setToast(msg);
@@ -357,6 +359,7 @@ export default function App() {
     setProject((prev) => createProjectFromTemplate(tpl, prev, keepContentOnSwitch));
     setSelection({ type: null, id: null });
     setShowGalleryMobile(false);
+    setMobileTab('card');
     showToast(`Mall "${tpl.name}" vald`);
   };
 
@@ -504,12 +507,13 @@ export default function App() {
   );
 
   return (
-    <div className="flex h-screen flex-col overflow-hidden bg-[#F4F0E8]">
+    <div className="flex h-screen flex-col overflow-hidden bg-[#F4F0E8] max-lg:h-dvh max-lg:min-h-dvh max-lg:overflow-x-hidden">
       <Header
         activeCategory={activeCategory}
         onSelectCategory={(cat) => {
           setActiveCategory(cat);
           setShowGalleryMobile(true);
+          setMobileTab('templates');
         }}
         onOpenExport={() => {
             flushActiveTextEditors();
@@ -535,10 +539,8 @@ export default function App() {
         {/* Left: Template Gallery */}
         <div
           className={`${
-            showGalleryMobile
-              ? 'fixed inset-y-14 left-0 z-30 w-72 shadow-2xl'
-              : 'hidden'
-          } lg:static lg:block lg:w-72 xl:w-80 shrink-0 h-full`}
+            mobileTab === 'templates' ? 'flex' : 'hidden'
+          } w-full lg:static lg:block lg:w-72 xl:w-80 shrink-0 h-full`}
         >
           <TemplateGallery
             templates={templates}
@@ -559,11 +561,11 @@ export default function App() {
         </div>
 
         {/* Center: Canvas Stage */}
-        <main className="flex flex-1 min-w-0 flex-col overflow-hidden">
+        <main className={`${mobileTab === 'card' ? 'flex' : 'hidden'} flex-1 min-w-0 flex-col overflow-hidden lg:flex`}>
           {/* Page & View mode toolbar */}
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E5DFD5] bg-[#FAF8F4]/90 px-4 py-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E5DFD5] bg-[#FAF8F4]/90 px-4 py-2 max-lg:flex-nowrap max-lg:px-2 max-lg:py-1.5">
             {/* Page tabs */}
-            <div className="flex items-center gap-1 overflow-x-auto">
+            <div className="no-scrollbar flex items-center gap-1 overflow-x-auto">
               {formatDef.pages.map((p) => {
                 const isActive = viewMode === 'edit' && activePage === p;
                 const photoCount = project.photoSlots.filter(
@@ -637,7 +639,7 @@ export default function App() {
           </div>
 
           {/* Stage area */}
-          <div className="relative flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
+          <div className="relative flex-1 overflow-y-auto overflow-x-hidden p-3 sm:p-6 lg:p-8">
             {viewMode === 'edit' ? (
               <div className="mx-auto flex max-w-2xl flex-col items-center">
                 <CardCanvas
@@ -649,7 +651,7 @@ export default function App() {
                   onUploadPhotoToSlot={handleUploadPhotoToSlot}
                   onUpdateText={handleUpdateText}
                 />
-                <div className="mt-4 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[11px] text-[#777167]">
+                <div className="mt-4 hidden flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[11px] text-[#777167] lg:flex">
                   <span>Klistra in foto direkt med Ctrl+V / Cmd+V</span>
                   <span>·</span>
                   <span>Dra bilden i ramen för att panorera</span>
@@ -667,10 +669,33 @@ export default function App() {
               />
             )}
           </div>
+
+          {/* Mobile quick action bar (Kort view) */}
+          <div className="flex items-center gap-2 border-t border-[#E5DFD5] bg-[#FAF8F4] px-3 py-2 lg:hidden">
+            <button
+              type="button"
+              onClick={handleAddTextBlock}
+              className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-[#DAD2C5] bg-white px-3 py-2 text-xs font-medium text-[#2E3430]"
+            >
+              <Type className="h-4 w-4" />
+              <span>Lägg till text</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setViewMode('edit');
+                setMobileTab('edit');
+              }}
+              className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-[#234333] px-3 py-2 text-xs font-semibold text-white"
+            >
+              <Pencil className="h-4 w-4" />
+              <span>{selection.type === 'slot' ? 'Redigera bild' : selection.type === 'text' ? 'Redigera text' : 'Redigera'}</span>
+            </button>
+          </div>
         </main>
 
         {/* Right: Inspector Panel */}
-        <div className="hidden md:block w-72 lg:w-80 shrink-0 h-full">
+        <div className={`${mobileTab === 'edit' ? 'block mobile-touch-range' : 'hidden'} w-full lg:block lg:w-80 shrink-0 h-full`}>
           <InspectorPanel
             project={project}
             activePage={activePage}
@@ -719,9 +744,37 @@ export default function App() {
         onLoadJson={handleLoadJson}
       />
 
+      {/* Mobile bottom tab bar */}
+      <nav
+        aria-label="Mobilnavigering"
+        className="z-40 grid shrink-0 grid-cols-3 border-t border-[#E5DFD5] bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
+      >
+        {([
+          { id: 'templates', label: 'Mallar', Icon: LayoutTemplate },
+          { id: 'card', label: 'Kort', Icon: ImagePlus },
+          { id: 'edit', label: 'Redigera', Icon: Pencil },
+        ] as const).map(({ id, label, Icon }) => {
+          const active = mobileTab === id;
+          return (
+            <button
+              key={id}
+              type="button"
+              onClick={() => setMobileTab(id)}
+              aria-current={active ? 'page' : undefined}
+              className={`flex flex-col items-center justify-center gap-0.5 py-2 text-[11px] font-semibold ${
+                active ? 'text-[#234333]' : 'text-[#7A756B]'
+              }`}
+            >
+              <Icon className={`h-5 w-5 ${active ? 'stroke-[2.4]' : ''}`} />
+              <span>{label}</span>
+            </button>
+          );
+        })}
+      </nav>
+
       {/* Toast notification */}
       {toast && (
-        <div className="fixed bottom-5 left-1/2 z-50 -translate-x-1/2 flex items-center gap-2 rounded-full bg-[#1E2A23] px-4 py-2 text-xs font-medium text-white shadow-lg">
+        <div className="fixed bottom-20 left-1/2 z-50 lg:bottom-5 -translate-x-1/2 flex items-center gap-2 rounded-full bg-[#1E2A23] px-4 py-2 text-xs font-medium text-white shadow-lg">
           <Sparkles className="h-3.5 w-3.5 text-[#E8C87E]" />
           <span>{toast}</span>
         </div>

@@ -119,7 +119,7 @@ export const TemplateGallery: React.FC<TemplateGalleryProps> = ({
       {/* Header */}
       <div className="border-b border-[#EAE4D9] px-3.5 py-3 space-y-2">
         {/* Category grouping with counts */}
-        <div className="flex flex-wrap gap-1" role="tablist" aria-label="Teman">
+        <div className="flex flex-wrap gap-1 max-lg:hidden" role="tablist" aria-label="Teman">
           {CARD_CATEGORIES.map((cat) => {
             const active = cat.id === activeCategory;
             return (
@@ -152,7 +152,7 @@ export const TemplateGallery: React.FC<TemplateGalleryProps> = ({
         </div>
 
         {/* Format switcher */}
-        <div className="space-y-1">
+        <div className="space-y-1 max-lg:hidden">
           <div className="text-[10px] font-semibold uppercase tracking-wider text-[#7A756B]">
             Kortformat
           </div>
@@ -268,7 +268,7 @@ export const TemplateGallery: React.FC<TemplateGalleryProps> = ({
       {/* Template list */}
       <div className="flex-1 overflow-y-auto p-3 space-y-2.5">
         {/* Quick layout option for the current page */}
-        <div className="rounded-xl border border-[#E4DDD1] bg-[#F6F2EA] p-2">
+        <div className="rounded-xl border border-[#E4DDD1] bg-[#F6F2EA] p-2 max-lg:hidden">
           <LayoutSwitcher
             page={activePage}
             current={currentLayout}

@@ -47,3 +47,21 @@ input[type="range"] {
     rgba(0, 0, 0, 0) 100%
   );
 }
+
+/* Mobile helpers (only used below lg) */
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+@media (max-width: 1023.98px) {
+  .mobile-touch-range input[type="range"] {
+    height: 28px;
+  }
+  html,
+  body {
+    overflow-x: hidden;
+  }
+}
