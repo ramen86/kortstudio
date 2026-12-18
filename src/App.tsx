@@ -1,0 +1,601 @@
+import React from 'react';
+import { BookOpen, Eye, Layers, Sparkles } from 'lucide-react';
+import {
+  CardFormat,
+  CardProject,
+  CardTemplate,
+  CategoryId,
+  DEFAULT_PHOTO_FILTER,
+  PageKey,
+  PaperSizeId,
+  PhotoSlot,
+  TextBlock,
+} from './types/card';
+import { getFormatDefinition, getPageDimensionsMm, PAGE_LABELS } from './data/formats';
+import { FALLBACK_TEMPLATES } from './data/fallbackTemplates';
+import { loadRuntimeTemplates } from './utils/templates';
+import {
+  downloadProjectJson,
+  loadProjectFromLocalStorage,
+  readProjectJsonFile,
+  saveProjectToLocalStorage,
+} from './utils/storage';
+import { Header } from './components/Header';
+import { TemplateGallery } from './components/TemplateGallery';
+import { CardCanvas, SelectionState } from './components/CardCanvas';
+import { SpreadPreview } from './components/SpreadPreview';
+import { InspectorPanel, InspectorTab } from './components/InspectorPanel';
+import { ExportModal } from './components/ExportModal';
+
+function createProjectFromTemplate(
+  tpl: CardTemplate,
+  existing?: CardProject | null,
+  keepContent = false
+): CardProject {
+  const format = existing && keepContent
+    ? existing.format
+    : tpl.defaultFormat || 'folded-4';
+  const paperSize = existing && keepContent
+    ? existing.paperSize
+    : tpl.defaultPaperSize || 'a4-folded-a5';
+
+  // Preserve uploaded photos by page & index when switching templates
+  const nextSlots: PhotoSlot[] = tpl.photoSlots.map((slot) => ({
+    ...slot,
+    photo: undefined,
+  }));
+
+  if (existing && keepContent) {
+    const existingWithPhotos = existing.photoSlots.filter((s) => s.photo?.src);
+    const usedIds = new Set<string>();
+
+    // First pass: match same page
+    for (const target of nextSlots) {
+      const match = existingWithPhotos.find(
+        (s) => s.page === target.page && !usedIds.has(s.id)
+      );
+      if (match?.photo) {
+        target.photo = { ...match.photo };
+        usedIds.add(match.id);
+      }
+    }
+    // Second pass: place any remaining photos into empty slots
+    for (const target of nextSlots) {
+      if (target.photo) continue;
+      const match = existingWithPhotos.find((s) => !usedIds.has(s.id));
+      if (match?.photo) {
+        target.photo = { ...match.photo };
+        usedIds.add(match.id);
+      }
+    }
+  }
+
+  // Preserve custom text content when switching templates
+  const nextTexts: TextBlock[] = tpl.textBlocks.map((tb) => ({ ...tb }));
+  if (existing && keepContent) {
+    const usedTextIds = new Set<string>();
+    for (const target of nextTexts) {
+      const match = existing.textBlocks.find(
+        (t) => t.page === target.page && !usedTextIds.has(t.id)
+      );
+      if (match) {
+        target.text = match.text;
+        usedTextIds.add(match.id);
+      }
+    }
+  }
+
+  return {
+    version: 1,
+    updatedAt: new Date().toISOString(),
+    category: (tpl.category as CategoryId) || 'julkort',
+    templateId: tpl.id,
+    templateName: tpl.name,
+    backgroundImage: tpl.backgroundImage,
+    showInsideFrame: !tpl.isBlank,
+    palette: { ...tpl.palette },
+    format,
+    paperSize,
+    customWidthMm: existing?.customWidthMm ?? 148.5,
+    customHeightMm: existing?.customHeightMm ?? 210,
+    photoSlots: nextSlots,
+    textBlocks: nextTexts,
+  };
+}
+
+function readFileAsDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(new Error('Kunde inte läsa bildfilen.'));
+    reader.readAsDataURL(file);
+  });
+}
+
+export default function App() {
+  const [templates, setTemplates] = React.useState<CardTemplate[]>([]);
+  const [loadingTemplates, setLoadingTemplates] = React.useState(true);
+  const [activeCategory, setActiveCategory] = React.useState<CategoryId>('julkort');
+  const [keepContentOnSwitch, setKeepContentOnSwitch] = React.useState(true);
+  const [project, setProject] = React.useState<CardProject>(() => {
+    const saved = loadProjectFromLocalStorage();
+    if (saved) return saved;
+    return createProjectFromTemplate(FALLBACK_TEMPLATES[0]);
+  });
+
+  const [activePage, setActivePage] = React.useState<PageKey>('front');
+  const [viewMode, setViewMode] = React.useState<'edit' | 'spread'>('edit');
+  const [selection, setSelection] = React.useState<SelectionState>({
+    type: null,
+    id: null,
+  });
+  const [inspectorTab, setInspectorTab] = React.useState<InspectorTab>('format');
+  const [exportOpen, setExportOpen] = React.useState(false);
+  const [savedStatus, setSavedStatus] = React.useState<'saved' | 'saving'>('saved');
+  const [toast, setToast] = React.useState<string | null>(null);
+  const [showGalleryMobile, setShowGalleryMobile] = React.useState(false);
+
+  const showToast = React.useCallback((msg: string) => {
+    setToast(msg);
+    window.setTimeout(() => {
+      setToast((prev) => (prev === msg ? null : prev));
+    }, 3000);
+  }, []);
+
+  // Load runtime templates from batch-1.json + batch-2.json
+  React.useEffect(() => {
+    let cancelled = false;
+    loadRuntimeTemplates().then(({ templates: loaded }) => {
+      if (cancelled) return;
+      setTemplates(loaded);
+      setLoadingTemplates(false);
+
+      // If no saved project exists and we're still on the placeholder fallback, switch to first loaded template
+      const hadSaved = Boolean(loadProjectFromLocalStorage());
+      if (!hadSaved && loaded.length > 0) {
+        setProject(createProjectFromTemplate(loaded[0]));
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // Autosave to localStorage
+  React.useEffect(() => {
+    setSavedStatus('saving');
+    const timer = window.setTimeout(() => {
+      saveProjectToLocalStorage({
+        ...project,
+        updatedAt: new Date().toISOString(),
+      });
+      setSavedStatus('saved');
+    }, 450);
+    return () => window.clearTimeout(timer);
+  }, [project]);
+
+  // Ensure activePage is valid for current format
+  const formatDef = getFormatDefinition(project.format);
+  React.useEffect(() => {
+    if (!formatDef.pages.includes(activePage)) {
+      setActivePage('front');
+    }
+  }, [formatDef.pages, activePage]);
+
+  // Upload image helper
+  const handleUploadPhotoToSlot = React.useCallback(
+    async (slotId: string, file: File) => {
+      try {
+        const dataUrl = await readFileAsDataUrl(file);
+        setProject((prev) => ({
+          ...prev,
+          photoSlots: prev.photoSlots.map((s) =>
+            s.id === slotId
+              ? {
+                  ...s,
+                  photo: {
+                    src: dataUrl,
+                    offsetX: 0,
+                    offsetY: 0,
+                    zoom: 1,
+                    rotation: 0,
+                    filter: { ...DEFAULT_PHOTO_FILTER },
+                  },
+                }
+              : s
+          ),
+        }));
+        setSelection({ type: 'slot', id: slotId });
+        setInspectorTab('photo');
+        showToast('Bild infogad! Dra för att justera eller skrolla för zoom.');
+      } catch {
+        showToast('Kunde inte läsa bilden.');
+      }
+    },
+    [showToast]
+  );
+
+  // Global Ctrl+V / Cmd+V image paste handler
+  React.useEffect(() => {
+    const onPaste = (e: ClipboardEvent) => {
+      // Do not hijack paste inside text inputs/textareas unless clipboard contains an image
+      const items = e.clipboardData?.items;
+      if (!items) return;
+      let imageFile: File | null = null;
+      for (let i = 0; i < items.length; i++) {
+        if (items[i].type.startsWith('image/')) {
+          imageFile = items[i].getAsFile();
+          break;
+        }
+      }
+      if (!imageFile) return;
+
+      e.preventDefault();
+
+      // Target: selected photo slot -> first empty slot on activePage -> first slot on activePage -> first empty slot anywhere
+      let targetSlotId: string | null = null;
+      if (selection.type === 'slot' && selection.id) {
+        targetSlotId = selection.id;
+      } else {
+        const emptyOnPage = project.photoSlots.find(
+          (s) => s.page === activePage && !s.photo
+        );
+        const anyOnPage = project.photoSlots.find((s) => s.page === activePage);
+        const anyEmpty = project.photoSlots.find((s) => !s.photo);
+        targetSlotId = emptyOnPage?.id ?? anyOnPage?.id ?? anyEmpty?.id ?? null;
+      }
+
+      if (targetSlotId) {
+        handleUploadPhotoToSlot(targetSlotId, imageFile);
+      } else {
+        // Create a new slot on activePage and insert the pasted image
+        const newId = `slot-${Date.now()}`;
+        setProject((prev) => ({
+          ...prev,
+          photoSlots: [
+            ...prev.photoSlots,
+            {
+              id: newId,
+              page: activePage,
+              label: 'Inklistrat foto',
+              shape: 'rounded',
+              x: 15,
+              y: 18,
+              w: 70,
+              h: 50,
+              borderColor: prev.palette.accent,
+              borderWidth: 2,
+            },
+          ],
+        }));
+        handleUploadPhotoToSlot(newId, imageFile);
+      }
+    };
+
+    window.addEventListener('paste', onPaste);
+    return () => window.removeEventListener('paste', onPaste);
+  }, [activePage, handleUploadPhotoToSlot, project.photoSlots, selection]);
+
+  const handleSelect = (sel: SelectionState) => {
+    setSelection(sel);
+    if (sel.type === 'slot') setInspectorTab('photo');
+    else if (sel.type === 'text') setInspectorTab('text');
+  };
+
+  const handleSelectTemplate = (tpl: CardTemplate) => {
+    setProject((prev) => createProjectFromTemplate(tpl, prev, keepContentOnSwitch));
+    setSelection({ type: null, id: null });
+    setShowGalleryMobile(false);
+    showToast(`Mall "${tpl.name}" vald`);
+  };
+
+  const handleUpdateSlot = (
+    slotId: string,
+    updater: (slot: PhotoSlot) => PhotoSlot
+  ) => {
+    setProject((prev) => ({
+      ...prev,
+      photoSlots: prev.photoSlots.map((s) => (s.id === slotId ? updater(s) : s)),
+    }));
+  };
+
+  const handleDeleteSlot = (slotId: string) => {
+    setProject((prev) => ({
+      ...prev,
+      photoSlots: prev.photoSlots.filter((s) => s.id !== slotId),
+    }));
+    setSelection({ type: null, id: null });
+  };
+
+  const handleAddPhotoSlot = () => {
+    const id = `slot-${Date.now()}`;
+    const newSlot: PhotoSlot = {
+      id,
+      page: activePage,
+      label: 'Nytt foto',
+      shape: 'rounded',
+      x: 20,
+      y: 22,
+      w: 60,
+      h: 42,
+      borderColor: project.palette.accent,
+      borderWidth: 2,
+    };
+    setProject((prev) => ({
+      ...prev,
+      photoSlots: [...prev.photoSlots, newSlot],
+    }));
+    setViewMode('edit');
+    setSelection({ type: 'slot', id });
+    setInspectorTab('photo');
+  };
+
+  const handleUpdateText = (
+    textId: string,
+    updater: (tb: TextBlock) => TextBlock
+  ) => {
+    setProject((prev) => ({
+      ...prev,
+      textBlocks: prev.textBlocks.map((t) => (t.id === textId ? updater(t) : t)),
+    }));
+  };
+
+  const handleDeleteText = (textId: string) => {
+    setProject((prev) => ({
+      ...prev,
+      textBlocks: prev.textBlocks.filter((t) => t.id !== textId),
+    }));
+    setSelection({ type: null, id: null });
+  };
+
+  const handleAddTextBlock = () => {
+    const id = `txt-${Date.now()}`;
+    const newText: TextBlock = {
+      id,
+      page: activePage,
+      text: 'Ny hälsning',
+      x: 50,
+      y: 82,
+      fontFamily: 'Playfair Display',
+      fontSize: 26,
+      color: project.palette.text || '#1E2A23',
+      align: 'center',
+      fontWeight: 500,
+    };
+    setProject((prev) => ({
+      ...prev,
+      textBlocks: [...prev.textBlocks, newText],
+    }));
+    setViewMode('edit');
+    setSelection({ type: 'text', id });
+    setInspectorTab('text');
+  };
+
+  const handleLoadJson = async (file: File) => {
+    try {
+      const loaded = await readProjectJsonFile(file);
+      setProject(loaded);
+      setActiveCategory(loaded.category || 'julkort');
+      setSelection({ type: null, id: null });
+      showToast(`Projekt "${loaded.templateName}" laddat!`);
+    } catch {
+      showToast('Kunde inte öppna projektfilen.');
+    }
+  };
+
+  const dims = getPageDimensionsMm(
+    project.paperSize,
+    project.customWidthMm,
+    project.customHeightMm
+  );
+
+  return (
+    <div className="flex h-screen flex-col overflow-hidden bg-[#F4F0E8]">
+      <Header
+        activeCategory={activeCategory}
+        onSelectCategory={(cat) => {
+          setActiveCategory(cat);
+          setShowGalleryMobile(true);
+        }}
+        onOpenExport={() => setExportOpen(true)}
+        onSaveJson={() => {
+          downloadProjectJson(project);
+          showToast('Projektfil (.json) nedladdad!');
+        }}
+        onLoadJson={handleLoadJson}
+        savedStatus={savedStatus}
+        showGalleryMobile={showGalleryMobile}
+        onToggleGalleryMobile={() => setShowGalleryMobile((v) => !v)}
+      />
+
+      {/* Main 3-column Studio Workspace */}
+      <div className="relative flex flex-1 min-h-0 overflow-hidden">
+        {/* Left: Template Gallery */}
+        <div
+          className={`${
+            showGalleryMobile
+              ? 'fixed inset-y-14 left-0 z-30 w-72 shadow-2xl'
+              : 'hidden'
+          } lg:static lg:block lg:w-72 xl:w-80 shrink-0 h-full`}
+        >
+          <TemplateGallery
+            templates={templates}
+            activeCategory={activeCategory}
+            activeTemplateId={project.templateId}
+            keepContentOnSwitch={keepContentOnSwitch}
+            onToggleKeepContent={setKeepContentOnSwitch}
+            onSelectTemplate={handleSelectTemplate}
+            loading={loadingTemplates}
+          />
+        </div>
+
+        {/* Center: Canvas Stage */}
+        <main className="flex flex-1 min-w-0 flex-col overflow-hidden">
+          {/* Page & View mode toolbar */}
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E5DFD5] bg-[#FAF8F4]/90 px-4 py-2">
+            {/* Page tabs */}
+            <div className="flex items-center gap-1 overflow-x-auto">
+              {formatDef.pages.map((p) => {
+                const isActive = viewMode === 'edit' && activePage === p;
+                const photoCount = project.photoSlots.filter(
+                  (s) => s.page === p && s.photo
+                ).length;
+                return (
+                  <button
+                    key={p}
+                    type="button"
+                    onClick={() => {
+                      setActivePage(p);
+                      setViewMode('edit');
+                      setSelection({ type: null, id: null });
+                    }}
+                    className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-all whitespace-nowrap ${
+                      isActive
+                        ? 'bg-[#234333] text-white shadow-xs'
+                        : 'text-[#545047] hover:bg-[#EDE8DF]'
+                    }`}
+                  >
+                    <span>{PAGE_LABELS[p].label}</span>
+                    {photoCount > 0 && (
+                      <span
+                        className={`rounded-full px-1.5 py-0.2 text-[10px] ${
+                          isActive
+                            ? 'bg-white/20 text-white'
+                            : 'bg-[#E2DBD0] text-[#4C4840]'
+                        }`}
+                      >
+                        {photoCount}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* View mode toggle & size readout */}
+            <div className="flex items-center gap-2">
+              <span className="hidden sm:inline text-[11px] text-[#7A756B]">
+                {dims.widthMm} × {dims.heightMm} mm
+              </span>
+              <button
+                type="button"
+                onClick={() =>
+                  setViewMode((v) => (v === 'edit' ? 'spread' : 'edit'))
+                }
+                className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors ${
+                  viewMode === 'spread'
+                    ? 'border-[#234333] bg-[#234333] text-white'
+                    : 'border-[#DAD2C5] bg-white text-[#2E3430] hover:bg-[#F3EFE8]'
+                }`}
+              >
+                {viewMode === 'spread' ? (
+                  <>
+                    <Layers className="h-3.5 w-3.5" />
+                    <span>Tillbaka till redigering</span>
+                  </>
+                ) : (
+                  <>
+                    {project.format === 'folded-4' ? (
+                      <BookOpen className="h-3.5 w-3.5" />
+                    ) : (
+                      <Eye className="h-3.5 w-3.5" />
+                    )}
+                    <span>Uppslagsvy</span>
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+
+          {/* Stage area */}
+          <div className="relative flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
+            {viewMode === 'edit' ? (
+              <div className="mx-auto flex max-w-2xl flex-col items-center">
+                <CardCanvas
+                  project={project}
+                  page={activePage}
+                  selection={selection}
+                  onSelect={handleSelect}
+                  onUpdateSlot={handleUpdateSlot}
+                  onUploadPhotoToSlot={handleUploadPhotoToSlot}
+                  onUpdateText={handleUpdateText}
+                />
+                <div className="mt-4 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[11px] text-[#777167]">
+                  <span>Klistra in foto direkt med Ctrl+V / Cmd+V</span>
+                  <span>·</span>
+                  <span>Dra bilden i ramen för att panorera</span>
+                  <span>·</span>
+                  <span>Dubbelklicka på text för att skriva direkt</span>
+                </div>
+              </div>
+            ) : (
+              <SpreadPreview
+                project={project}
+                onEditPage={(p) => {
+                  setActivePage(p);
+                  setViewMode('edit');
+                }}
+              />
+            )}
+          </div>
+        </main>
+
+        {/* Right: Inspector Panel */}
+        <div className="hidden md:block w-72 lg:w-80 shrink-0 h-full">
+          <InspectorPanel
+            project={project}
+            activePage={activePage}
+            selection={selection}
+            activeTab={inspectorTab}
+            onChangeTab={setInspectorTab}
+            onChangeFormat={(format: CardFormat) =>
+              setProject((p) => ({ ...p, format }))
+            }
+            onChangePaperSize={(paperSize: PaperSizeId) =>
+              setProject((p) => ({ ...p, paperSize }))
+            }
+            onChangeCustomSize={(customWidthMm, customHeightMm) =>
+              setProject((p) => ({ ...p, customWidthMm, customHeightMm }))
+            }
+            onChangePaperColor={(color) =>
+              setProject((p) => ({
+                ...p,
+                palette: { ...p.palette, paper: color },
+              }))
+            }
+            onToggleInsideFrame={(showInsideFrame) =>
+              setProject((p) => ({ ...p, showInsideFrame }))
+            }
+            onAddPhotoSlot={handleAddPhotoSlot}
+            onAddTextBlock={handleAddTextBlock}
+            onUpdateSlot={handleUpdateSlot}
+            onDeleteSlot={handleDeleteSlot}
+            onUploadPhotoToSlot={handleUploadPhotoToSlot}
+            onUpdateText={handleUpdateText}
+            onDeleteText={handleDeleteText}
+          />
+        </div>
+      </div>
+
+      {/* Export Modal */}
+      <ExportModal
+        open={exportOpen}
+        onClose={() => setExportOpen(false)}
+        project={project}
+        onSaveJson={() => {
+          downloadProjectJson(project);
+          showToast('Projektfil (.json) nedladdad!');
+        }}
+        onLoadJson={handleLoadJson}
+      />
+
+      {/* Toast notification */}
+      {toast && (
+        <div className="fixed bottom-5 left-1/2 z-50 -translate-x-1/2 flex items-center gap-2 rounded-full bg-[#1E2A23] px-4 py-2 text-xs font-medium text-white shadow-lg">
+          <Sparkles className="h-3.5 w-3.5 text-[#E8C87E]" />
+          <span>{toast}</span>
+        </div>
+      )}
+    </div>
+  );
+}

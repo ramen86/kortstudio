@@ -1,0 +1,259 @@
+import React from 'react';
+import {
+  X,
+  FileText,
+  Image as ImageIcon,
+  Printer,
+  Save,
+  FolderOpen,
+  Loader2,
+  CheckCircle2,
+} from 'lucide-react';
+import { CardProject, PageKey } from '../types/card';
+import {
+  getFormatDefinition,
+  getPageDimensionsMm,
+  PAGE_LABELS,
+} from '../data/formats';
+import { exportPageAsPng, exportProjectAsPdf } from '../utils/export';
+
+interface ExportModalProps {
+  open: boolean;
+  onClose: () => void;
+  project: CardProject;
+  onSaveJson: () => void;
+  onLoadJson: (file: File) => void;
+}
+
+export const ExportModal: React.FC<ExportModalProps> = ({
+  open,
+  onClose,
+  project,
+  onSaveJson,
+  onLoadJson,
+}) => {
+  const [busy, setBusy] = React.useState(false);
+  const [progressText, setProgressText] = React.useState<string>('');
+  const [doneText, setDoneText] = React.useState<string>('');
+  const [errorText, setErrorText] = React.useState<string>('');
+  const fileInputRef = React.useRef<HTMLInputElement>(null);
+
+  React.useEffect(() => {
+    if (open) {
+      setDoneText('');
+      setErrorText('');
+      setProgressText('');
+    }
+  }, [open]);
+
+  if (!open) return null;
+
+  const formatDef = getFormatDefinition(project.format);
+  const dims = getPageDimensionsMm(
+    project.paperSize,
+    project.customWidthMm,
+    project.customHeightMm
+  );
+
+  const handleExportPdf = async () => {
+    setBusy(true);
+    setDoneText('');
+    setErrorText('');
+    try {
+      await exportProjectAsPdf(project, (msg) => setProgressText(msg));
+      setDoneText('PDF skapad och nedladdad (300 DPI)!');
+    } catch (err) {
+      setErrorText(
+        err instanceof Error ? err.message : 'Kunde inte skapa PDF.'
+      );
+    } finally {
+      setBusy(false);
+      setProgressText('');
+    }
+  };
+
+  const handleExportPng = async (page: PageKey) => {
+    setBusy(true);
+    setDoneText('');
+    setErrorText('');
+    setProgressText(`Renderar ${PAGE_LABELS[page].label.toLowerCase()} (300 DPI)...`);
+    try {
+      const safeName = (project.templateName || 'kortstudio')
+        .toLowerCase()
+        .replace(/[^a-z0-9åäö-]+/gi, '-')
+        .replace(/^-+|-+$/g, '');
+      await exportPageAsPng(
+        project,
+        page,
+        `${safeName || 'kort'}-${page}.png`
+      );
+      setDoneText(`${PAGE_LABELS[page].label} nedladdad som PNG!`);
+    } catch (err) {
+      setErrorText(
+        err instanceof Error ? err.message : 'Kunde inte exportera PNG.'
+      );
+    } finally {
+      setBusy(false);
+      setProgressText('');
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-xs">
+      <div className="relative w-full max-w-lg overflow-hidden rounded-2xl border border-[#E2DBD0] bg-[#FAF8F4] shadow-2xl">
+        {/* Header */}
+        <div className="flex items-center justify-between border-b border-[#E7E1D6] bg-white px-5 py-4">
+          <div>
+            <h2 className="text-base font-semibold text-[#1E2A23]">
+              Skriv ut &amp; Exportera
+            </h2>
+            <p className="text-xs text-[#6E6960]">
+              {formatDef.name} · {dims.widthMm} × {dims.heightMm} mm per sida
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-lg p-1.5 text-[#6E6960] hover:bg-[#F3EFE7] hover:text-[#1E2A23]"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+
+        <div className="space-y-4 p-5 max-h-[80vh] overflow-y-auto">
+          {/* Primary PDF card */}
+          <div className="rounded-xl border border-[#D8D0C2] bg-white p-4">
+            <div className="flex items-start gap-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#234333] text-[#F7E7C4]">
+                <FileText className="h-5 w-5" />
+              </div>
+              <div className="flex-1">
+                <div className="text-sm font-semibold text-[#1E2A23]">
+                  Utskriftsklar PDF (300 DPI)
+                </div>
+                <p className="mt-0.5 text-xs leading-relaxed text-[#615C53]">
+                  {project.format === 'folded-4'
+                    ? `Skapar 2 liggande uppslag (${dims.widthMm * 2} × ${dims.heightMm} mm) med diskreta vikmarkeringar: Ark 1 = Baksida + Framsida, Ark 2 = Insida vänster + Insida höger.`
+                    : project.format === 'double'
+                    ? `Skapar en 2-sidig PDF (${dims.widthMm} × ${dims.heightMm} mm) med framsida och baksida.`
+                    : `Skapar en 1-sidig PDF (${dims.widthMm} × ${dims.heightMm} mm) i hög upplösning.`}
+                </p>
+
+                {project.format === 'folded-4' && (
+                  <div className="mt-2.5 flex items-start gap-2 rounded-lg bg-[#F5F1E8] px-3 py-2 text-[11px] text-[#3B423D]">
+                    <Printer className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#234333]" />
+                    <span>
+                      <strong>Utskriftstips:</strong> Skriv ut dubbelsidigt, vänd
+                      längs kortsidan, 100 % skala. Vik sedan längs de små
+                      vikmarkeringarna i över- och nederkant.
+                    </span>
+                  </div>
+                )}
+
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={handleExportPdf}
+                  className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#234333] px-4 py-2.5 text-xs font-semibold text-white shadow-sm hover:bg-[#1B3528] disabled:opacity-60 transition-colors"
+                >
+                  {busy ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <FileText className="h-4 w-4" />
+                  )}
+                  <span>Ladda ner utskriftsklar PDF</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Individual PNGs */}
+          <div className="rounded-xl border border-[#E4DDD1] bg-white p-4">
+            <div className="flex items-center gap-2 text-xs font-semibold text-[#1E2A23]">
+              <ImageIcon className="h-4 w-4 text-[#234333]" />
+              <span>Exportera enskilda sidor som PNG (300 DPI)</span>
+            </div>
+            <div className="mt-2.5 grid grid-cols-2 gap-2">
+              {formatDef.pages.map((page) => (
+                <button
+                  key={page}
+                  type="button"
+                  disabled={busy}
+                  onClick={() => handleExportPng(page)}
+                  className="flex items-center justify-between rounded-lg border border-[#E2DBD0] bg-[#FAF8F4] px-3 py-2 text-xs font-medium text-[#2A302C] hover:border-[#234333]/50 hover:bg-[#F2EDE3] disabled:opacity-50 transition-colors"
+                >
+                  <span>{PAGE_LABELS[page].label}</span>
+                  <span className="text-[10px] font-semibold uppercase text-[#7A756B]">
+                    PNG
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Project JSON save/load */}
+          <div className="rounded-xl border border-[#E4DDD1] bg-white p-4">
+            <div className="text-xs font-semibold text-[#1E2A23]">
+              Projektfil (.json)
+            </div>
+            <p className="mt-0.5 text-[11px] text-[#6E6960]">
+              Spara hela kortet med dina foton och texter för att fortsätta senare
+              eller på en annan dator.
+            </p>
+            <div className="mt-2.5 flex gap-2">
+              <button
+                type="button"
+                onClick={onSaveJson}
+                className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg border border-[#DDD6C9] bg-[#FAF8F4] px-3 py-2 text-xs font-medium text-[#2A302C] hover:bg-[#EFEAE0]"
+              >
+                <Save className="h-3.5 w-3.5" />
+                <span>Spara projekt (.json)</span>
+              </button>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".json,application/json"
+                className="hidden"
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  if (f) {
+                    onLoadJson(f);
+                    e.target.value = '';
+                    onClose();
+                  }
+                }}
+              />
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg border border-[#DDD6C9] bg-[#FAF8F4] px-3 py-2 text-xs font-medium text-[#2A302C] hover:bg-[#EFEAE0]"
+              >
+                <FolderOpen className="h-3.5 w-3.5" />
+                <span>Ladda projekt</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Status messages */}
+          {progressText && (
+            <div className="flex items-center gap-2 rounded-lg bg-[#234333]/10 px-3 py-2 text-xs font-medium text-[#234333]">
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              <span>{progressText}</span>
+            </div>
+          )}
+          {doneText && (
+            <div className="flex items-center gap-2 rounded-lg bg-[#E6F4EC] px-3 py-2 text-xs font-medium text-[#1D5C3B]">
+              <CheckCircle2 className="h-4 w-4 shrink-0" />
+              <span>{doneText}</span>
+            </div>
+          )}
+          {errorText && (
+            <div className="rounded-lg bg-red-50 px-3 py-2 text-xs font-medium text-red-700">
+              {errorText}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};

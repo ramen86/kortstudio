@@ -1,0 +1,675 @@
+import React from 'react';
+import { ImagePlus, Move, Upload } from 'lucide-react';
+import {
+  CardProject,
+  PageKey,
+  PhotoSlot,
+  SlotShape,
+  TextBlock,
+} from '../types/card';
+import { getPageDimensionsMm } from '../data/formats';
+import { resolveFontFamily } from '../data/fonts';
+
+const REFERENCE_PAGE_WIDTH_PX = 560;
+
+export function getShapeBorderRadius(shape: SlotShape): string {
+  switch (shape) {
+    case 'circle':
+      return '50%';
+    case 'arch':
+      return '50% 50% 0 0 / 45% 45% 0 0';
+    case 'rounded':
+      return '10px';
+    case 'rect':
+    default:
+      return '0px';
+  }
+}
+
+export function getCssFilterString(slot: PhotoSlot): string {
+  const f = slot.photo?.filter;
+  if (!f) return 'none';
+  const parts: string[] = [];
+  if (f.brightness !== 100) parts.push(`brightness(${f.brightness}%)`);
+  if (f.contrast !== 100) parts.push(`contrast(${f.contrast}%)`);
+  if (f.saturation !== 100) parts.push(`saturate(${f.saturation}%)`);
+  if (f.warmth > 0) parts.push(`sepia(${Math.round(f.warmth * 0.65)}%)`);
+  if (f.grayscale) parts.push('grayscale(100%)');
+  return parts.length > 0 ? parts.join(' ') : 'none';
+}
+
+export interface SelectionState {
+  type: 'slot' | 'text' | null;
+  id: string | null;
+}
+
+interface CardCanvasProps {
+  project: CardProject;
+  page: PageKey;
+  selection: SelectionState;
+  onSelect: (sel: SelectionState) => void;
+  onUpdateSlot: (slotId: string, updater: (slot: PhotoSlot) => PhotoSlot) => void;
+  onUploadPhotoToSlot: (slotId: string, file: File) => void;
+  onUpdateText: (textId: string, updater: (tb: TextBlock) => TextBlock) => void;
+}
+
+export const CardCanvas: React.FC<CardCanvasProps> = ({
+  project,
+  page,
+  selection,
+  onSelect,
+  onUpdateSlot,
+  onUploadPhotoToSlot,
+  onUpdateText,
+}) => {
+  const containerRef = React.useRef<HTMLDivElement>(null);
+  const [cardWidthPx, setCardWidthPx] = React.useState<number>(480);
+  const [dragOverSlotId, setDragOverSlotId] = React.useState<string | null>(null);
+  const [editingTextId, setEditingTextId] = React.useState<string | null>(null);
+  const fileInputRef = React.useRef<HTMLInputElement>(null);
+  const [uploadTargetSlotId, setUploadTargetSlotId] = React.useState<string | null>(
+    null
+  );
+
+  const dims = getPageDimensionsMm(
+    project.paperSize,
+    project.customWidthMm,
+    project.customHeightMm
+  );
+  const aspectRatio = dims.widthMm / dims.heightMm;
+
+  React.useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver((entries) => {
+      for (const entry of entries) {
+        if (entry.contentRect.width > 0) {
+          setCardWidthPx(entry.contentRect.width);
+        }
+      }
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  // Clear inline text edit when page changes
+  React.useEffect(() => {
+    setEditingTextId(null);
+  }, [page]);
+
+  const scale = cardWidthPx / REFERENCE_PAGE_WIDTH_PX;
+  const pageSlots = project.photoSlots.filter((s) => s.page === page);
+  const pageTexts = project.textBlocks.filter((t) => t.page === page);
+
+  const triggerFilePicker = (slotId: string) => {
+    setUploadTargetSlotId(slotId);
+    fileInputRef.current?.click();
+  };
+
+  // Drag-to-pan photo inside slot
+  const startPhotoPan = (e: React.PointerEvent, slot: PhotoSlot) => {
+    if (!slot.photo) return;
+    e.stopPropagation();
+    onSelect({ type: 'slot', id: slot.id });
+
+    const target = e.currentTarget as HTMLElement;
+    const rect = target.getBoundingClientRect();
+    const startX = e.clientX;
+    const startY = e.clientY;
+    const origOffsetX = slot.photo.offsetX;
+    const origOffsetY = slot.photo.offsetY;
+
+    const onMove = (ev: PointerEvent) => {
+      const dxPct = ((ev.clientX - startX) / rect.width) * 100;
+      const dyPct = ((ev.clientY - startY) / rect.height) * 100;
+      onUpdateSlot(slot.id, (s) =>
+        s.photo
+          ? {
+              ...s,
+              photo: {
+                ...s.photo,
+                offsetX: Math.max(-100, Math.min(100, origOffsetX + dxPct)),
+                offsetY: Math.max(-100, Math.min(100, origOffsetY + dyPct)),
+              },
+            }
+          : s
+      );
+    };
+
+    const onUp = () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+    };
+
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+  };
+
+  // Move slot frame
+  const startSlotMove = (e: React.PointerEvent, slot: PhotoSlot) => {
+    e.stopPropagation();
+    e.preventDefault();
+    onSelect({ type: 'slot', id: slot.id });
+    const cardEl = containerRef.current;
+    if (!cardEl) return;
+    const cardRect = cardEl.getBoundingClientRect();
+    const startX = e.clientX;
+    const startY = e.clientY;
+    const origX = slot.x;
+    const origY = slot.y;
+
+    const onMove = (ev: PointerEvent) => {
+      const dxPct = ((ev.clientX - startX) / cardRect.width) * 100;
+      const dyPct = ((ev.clientY - startY) / cardRect.height) * 100;
+      onUpdateSlot(slot.id, (s) => ({
+        ...s,
+        x: Math.max(0, Math.min(100 - s.w, Number((origX + dxPct).toFixed(1)))),
+        y: Math.max(0, Math.min(100 - s.h, Number((origY + dyPct).toFixed(1)))),
+      }));
+    };
+
+    const onUp = () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+    };
+
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+  };
+
+  // Resize slot frame
+  const startSlotResize = (e: React.PointerEvent, slot: PhotoSlot) => {
+    e.stopPropagation();
+    e.preventDefault();
+    onSelect({ type: 'slot', id: slot.id });
+    const cardEl = containerRef.current;
+    if (!cardEl) return;
+    const cardRect = cardEl.getBoundingClientRect();
+    const startX = e.clientX;
+    const startY = e.clientY;
+    const origW = slot.w;
+    const origH = slot.h;
+
+    const onMove = (ev: PointerEvent) => {
+      const dxPct = ((ev.clientX - startX) / cardRect.width) * 100;
+      const dyPct = ((ev.clientY - startY) / cardRect.height) * 100;
+      onUpdateSlot(slot.id, (s) => ({
+        ...s,
+        w: Math.max(12, Math.min(100 - s.x, Number((origW + dxPct).toFixed(1)))),
+        h: Math.max(10, Math.min(100 - s.y, Number((origH + dyPct).toFixed(1)))),
+      }));
+    };
+
+    const onUp = () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+    };
+
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+  };
+
+  // Drag text block
+  const startTextDrag = (e: React.PointerEvent, tb: TextBlock) => {
+    if (editingTextId === tb.id) return;
+    e.stopPropagation();
+    onSelect({ type: 'text', id: tb.id });
+    const cardEl = containerRef.current;
+    if (!cardEl) return;
+    const cardRect = cardEl.getBoundingClientRect();
+    const startX = e.clientX;
+    const startY = e.clientY;
+    const origX = tb.x;
+    const origY = tb.y;
+
+    const onMove = (ev: PointerEvent) => {
+      const dxPct = ((ev.clientX - startX) / cardRect.width) * 100;
+      const dyPct = ((ev.clientY - startY) / cardRect.height) * 100;
+      onUpdateText(tb.id, (t) => ({
+        ...t,
+        x: Math.max(4, Math.min(96, Number((origX + dxPct).toFixed(1)))),
+        y: Math.max(4, Math.min(96, Number((origY + dyPct).toFixed(1)))),
+      }));
+    };
+
+    const onUp = () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+    };
+
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+  };
+
+  const handleWheelZoom = (e: React.WheelEvent, slot: PhotoSlot) => {
+    if (!slot.photo) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const delta = e.deltaY < 0 ? 0.08 : -0.08;
+    onUpdateSlot(slot.id, (s) =>
+      s.photo
+        ? {
+            ...s,
+            photo: {
+              ...s.photo,
+              zoom: Math.max(0.5, Math.min(3, Number((s.photo.zoom + delta).toFixed(2)))),
+            },
+          }
+        : s
+    );
+  };
+
+  return (
+    <div className="relative flex w-full flex-col items-center justify-center">
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/*"
+        className="hidden"
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          if (file && uploadTargetSlotId) {
+            onUploadPhotoToSlot(uploadTargetSlotId, file);
+            e.target.value = '';
+          }
+        }}
+      />
+
+      {/* Responsive page container preserving exact mm aspect ratio */}
+      <div
+        ref={containerRef}
+        onClick={() => {
+          onSelect({ type: null, id: null });
+          setEditingTextId(null);
+        }}
+        className="card-paper-shadow relative w-full select-none overflow-hidden rounded-[2px] transition-shadow"
+        style={{
+          maxWidth: aspectRatio >= 1 ? '580px' : '470px',
+          aspectRatio: `${dims.widthMm} / ${dims.heightMm}`,
+          backgroundColor: project.palette.paper || '#FFFFFF',
+        }}
+      >
+        {/* Front background illustration */}
+        {page === 'front' && project.backgroundImage && (
+          <img
+            src={project.backgroundImage}
+            alt="Kortbakgrund"
+            draggable={false}
+            className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+          />
+        )}
+
+        {/* Subtle decorative frame on inside & back pages */}
+        {page !== 'front' && project.showInsideFrame && (
+          <>
+            <div
+              className="pointer-events-none absolute"
+              style={{
+                inset: '4.5%',
+                border: `${Math.max(1, 1.4 * scale)}px solid ${project.palette.accent || '#C49A45'}`,
+                opacity: 0.45,
+              }}
+            />
+            <div
+              className="pointer-events-none absolute"
+              style={{
+                inset: '5.6%',
+                border: `${Math.max(0.75, 0.8 * scale)}px solid ${project.palette.accent || '#C49A45'}`,
+                opacity: 0.22,
+              }}
+            />
+          </>
+        )}
+
+        {/* Photo slots */}
+        {pageSlots.map((slot) => {
+          const isSelected =
+            selection.type === 'slot' && selection.id === slot.id;
+          const isDragOver = dragOverSlotId === slot.id;
+          const borderRadius = getShapeBorderRadius(slot.shape);
+          const bw = (slot.borderWidth ?? 0) * scale;
+
+          return (
+            <div
+              key={slot.id}
+              style={{
+                left: `${slot.x}%`,
+                top: `${slot.y}%`,
+                width: `${slot.w}%`,
+                height: `${slot.h}%`,
+              }}
+              className="absolute"
+              onClick={(e) => {
+                e.stopPropagation();
+                onSelect({ type: 'slot', id: slot.id });
+              }}
+              onDragOver={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                setDragOverSlotId(slot.id);
+              }}
+              onDragLeave={() => setDragOverSlotId(null)}
+              onDrop={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                setDragOverSlotId(null);
+                const file = e.dataTransfer.files?.[0];
+                if (file && file.type.startsWith('image/')) {
+                  onUploadPhotoToSlot(slot.id, file);
+                  onSelect({ type: 'slot', id: slot.id });
+                }
+              }}
+              onWheel={(e) => handleWheelZoom(e, slot)}
+            >
+              {/* Clipped inner area */}
+              <div
+                onPointerDown={(e) => startPhotoPan(e, slot)}
+                className={`relative h-full w-full overflow-hidden transition-all ${
+                  slot.photo ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'
+                }`}
+                style={{
+                  borderRadius,
+                  border:
+                    bw > 0
+                      ? `${bw}px solid ${slot.borderColor || project.palette.accent || '#C49A45'}`
+                      : undefined,
+                  boxShadow: isDragOver
+                    ? '0 0 0 3px #234333'
+                    : isSelected
+                    ? '0 0 0 2px #234333, 0 0 0 4px rgba(255,255,255,0.85)'
+                    : undefined,
+                }}
+              >
+                {slot.photo ? (
+                  <img
+                    src={slot.photo.src}
+                    alt={slot.label}
+                    draggable={false}
+                    className="pointer-events-none h-full w-full object-cover"
+                    style={{
+                      transform: `translate(${slot.photo.offsetX}%, ${slot.photo.offsetY}%) rotate(${slot.photo.rotation}deg) scale(${slot.photo.zoom})`,
+                      filter: getCssFilterString(slot),
+                      transformOrigin: 'center center',
+                    }}
+                  />
+                ) : (
+                  <div
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onSelect({ type: 'slot', id: slot.id });
+                      triggerFilePicker(slot.id);
+                    }}
+                    className={`flex h-full w-full flex-col items-center justify-center gap-1.5 border-2 border-dashed p-3 text-center transition-colors ${
+                      isDragOver
+                        ? 'border-[#234333] bg-[#234333]/15 text-[#1E3B2D]'
+                        : 'border-[#B8AEA0]/85 bg-[#FAF7F2]/75 text-[#5D574E] hover:bg-[#FAF7F2]/90'
+                    }`}
+                    style={{ borderRadius }}
+                  >
+                    <ImagePlus className="h-6 w-6 opacity-75" />
+                    <div className="text-[11px] font-semibold leading-tight">
+                      {slot.label}
+                    </div>
+                    <div className="text-[10px] leading-snug opacity-80">
+                      Klicka, släpp bild eller klistra in (Ctrl+V)
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Selected slot controls: move handle, upload button, resize handle */}
+              {isSelected && (
+                <>
+                  <button
+                    type="button"
+                    onPointerDown={(e) => startSlotMove(e, slot)}
+                    className="absolute -left-2.5 -top-2.5 z-20 flex h-6 w-6 cursor-move items-center justify-center rounded-full bg-[#234333] text-white shadow-md hover:bg-[#1A3326]"
+                    title="Flytta fotoram"
+                  >
+                    <Move className="h-3 w-3" />
+                  </button>
+
+                  {slot.photo && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        triggerFilePicker(slot.id);
+                      }}
+                      className="absolute -right-2.5 -top-2.5 z-20 flex h-6 w-6 items-center justify-center rounded-full bg-white text-[#234333] shadow-md ring-1 ring-[#234333]/25 hover:bg-[#F3EFE8]"
+                      title="Byt foto"
+                    >
+                      <Upload className="h-3 w-3" />
+                    </button>
+                  )}
+
+                  <div
+                    onPointerDown={(e) => startSlotResize(e, slot)}
+                    className="absolute -bottom-2 -right-2 z-20 h-4 w-4 cursor-nwse-resize rounded-sm border-2 border-white bg-[#234333] shadow-md"
+                    title="Ändra storlek på fotoram"
+                  />
+                </>
+              )}
+            </div>
+          );
+        })}
+
+        {/* Text blocks */}
+        {pageTexts.map((tb) => {
+          const isSelected =
+            selection.type === 'text' && selection.id === tb.id;
+          const isEditing = editingTextId === tb.id;
+          const fontSizePx = Math.max(8, tb.fontSize * scale);
+          const translateX =
+            tb.align === 'left'
+              ? '0%'
+              : tb.align === 'right'
+              ? '-100%'
+              : '-50%';
+
+          return (
+            <div
+              key={tb.id}
+              onPointerDown={(e) => startTextDrag(e, tb)}
+              onClick={(e) => {
+                e.stopPropagation();
+                onSelect({ type: 'text', id: tb.id });
+              }}
+              onDoubleClick={(e) => {
+                e.stopPropagation();
+                onSelect({ type: 'text', id: tb.id });
+                setEditingTextId(tb.id);
+              }}
+              style={{
+                left: `${tb.x}%`,
+                top: `${tb.y}%`,
+                transform: `translate(${translateX}, -50%)`,
+                fontFamily: resolveFontFamily(tb.fontFamily),
+                fontSize: `${fontSizePx}px`,
+                color: tb.color,
+                fontWeight: tb.fontWeight,
+                fontStyle: tb.italic ? 'italic' : 'normal',
+                letterSpacing: tb.letterSpacing
+                  ? `${tb.letterSpacing}em`
+                  : undefined,
+                textAlign: tb.align,
+                lineHeight: 1.28,
+                maxWidth: '90%',
+              }}
+              className={`absolute z-10 whitespace-pre-wrap rounded px-2 py-0.5 transition-shadow ${
+                isEditing
+                  ? 'cursor-text bg-white/85 ring-2 ring-[#234333]'
+                  : isSelected
+                  ? 'cursor-move ring-1.5 ring-[#234333] bg-[#234333]/5'
+                  : 'cursor-move hover:ring-1 hover:ring-[#234333]/40'
+              }`}
+            >
+              {isEditing ? (
+                <textarea
+                  autoFocus
+                  value={tb.text}
+                  onChange={(e) =>
+                    onUpdateText(tb.id, (t) => ({ ...t, text: e.target.value }))
+                  }
+                  onBlur={() => setEditingTextId(null)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Escape') setEditingTextId(null);
+                  }}
+                  rows={Math.max(1, tb.text.split('\n').length)}
+                  className="min-w-[140px] resize-none bg-transparent outline-none"
+                  style={{
+                    fontFamily: 'inherit',
+                    fontSize: 'inherit',
+                    color: 'inherit',
+                    fontWeight: 'inherit',
+                    fontStyle: 'inherit',
+                    letterSpacing: 'inherit',
+                    textAlign: tb.align,
+                    lineHeight: 1.28,
+                  }}
+                />
+              ) : (
+                tb.text || (
+                  <span className="opacity-40 italic">Dubbelklicka för text</span>
+                )
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+};
+
+/* Lightweight read-only preview used inside SpreadPreview */
+export const CardPagePreview: React.FC<{
+  project: CardProject;
+  page: PageKey;
+  onClick?: () => void;
+}> = ({ project, page, onClick }) => {
+  const ref = React.useRef<HTMLDivElement>(null);
+  const [widthPx, setWidthPx] = React.useState(260);
+
+  const dims = getPageDimensionsMm(
+    project.paperSize,
+    project.customWidthMm,
+    project.customHeightMm
+  );
+
+  React.useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const ro = new ResizeObserver((entries) => {
+      for (const entry of entries) {
+        if (entry.contentRect.width > 0) setWidthPx(entry.contentRect.width);
+      }
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  const scale = widthPx / REFERENCE_PAGE_WIDTH_PX;
+  const slots = project.photoSlots.filter((s) => s.page === page);
+  const texts = project.textBlocks.filter((t) => t.page === page);
+
+  return (
+    <div
+      ref={ref}
+      onClick={onClick}
+      className="relative w-full overflow-hidden select-none cursor-pointer group"
+      style={{
+        aspectRatio: `${dims.widthMm} / ${dims.heightMm}`,
+        backgroundColor: project.palette.paper || '#FFFFFF',
+      }}
+    >
+      {page === 'front' && project.backgroundImage && (
+        <img
+          src={project.backgroundImage}
+          alt=""
+          className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+        />
+      )}
+
+      {page !== 'front' && project.showInsideFrame && (
+        <div
+          className="pointer-events-none absolute"
+          style={{
+            inset: '4.5%',
+            border: `${Math.max(0.75, 1.4 * scale)}px solid ${project.palette.accent || '#C49A45'}`,
+            opacity: 0.45,
+          }}
+        />
+      )}
+
+      {slots.map((slot) => {
+        const borderRadius = getShapeBorderRadius(slot.shape);
+        const bw = (slot.borderWidth ?? 0) * scale;
+        return (
+          <div
+            key={slot.id}
+            className="absolute overflow-hidden"
+            style={{
+              left: `${slot.x}%`,
+              top: `${slot.y}%`,
+              width: `${slot.w}%`,
+              height: `${slot.h}%`,
+              borderRadius,
+              border:
+                bw > 0 && slot.photo
+                  ? `${bw}px solid ${slot.borderColor || project.palette.accent || '#C49A45'}`
+                  : undefined,
+            }}
+          >
+            {slot.photo ? (
+              <img
+                src={slot.photo.src}
+                alt=""
+                className="h-full w-full object-cover"
+                style={{
+                  transform: `translate(${slot.photo.offsetX}%, ${slot.photo.offsetY}%) rotate(${slot.photo.rotation}deg) scale(${slot.photo.zoom})`,
+                  filter: getCssFilterString(slot),
+                }}
+              />
+            ) : (
+              <div
+                className="flex h-full w-full items-center justify-center border border-dashed border-[#C7BEB0] bg-[#FAF7F2]/60 text-[9px] text-[#8A8377]"
+                style={{ borderRadius }}
+              >
+                {slot.label}
+              </div>
+            )}
+          </div>
+        );
+      })}
+
+      {texts.map((tb) => {
+        const translateX =
+          tb.align === 'left' ? '0%' : tb.align === 'right' ? '-100%' : '-50%';
+        return (
+          <div
+            key={tb.id}
+            className="pointer-events-none absolute whitespace-pre-wrap"
+            style={{
+              left: `${tb.x}%`,
+              top: `${tb.y}%`,
+              transform: `translate(${translateX}, -50%)`,
+              fontFamily: resolveFontFamily(tb.fontFamily),
+              fontSize: `${Math.max(5, tb.fontSize * scale)}px`,
+              color: tb.color,
+              fontWeight: tb.fontWeight,
+              fontStyle: tb.italic ? 'italic' : 'normal',
+              letterSpacing: tb.letterSpacing ? `${tb.letterSpacing}em` : undefined,
+              textAlign: tb.align,
+              lineHeight: 1.28,
+              maxWidth: '90%',
+            }}
+          >
+            {tb.text}
+          </div>
+        );
+      })}
+
+      <div className="pointer-events-none absolute inset-0 bg-[#234333]/0 transition-colors group-hover:bg-[#234333]/5" />
+    </div>
+  );
+};
