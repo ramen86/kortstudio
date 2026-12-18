@@ -1,11 +1,13 @@
 import React from 'react';
 import { Check, FilePlus2, Layers, Search, Sparkles } from 'lucide-react';
-import { CardFormat, CardTemplate, CategoryId, PageKey } from '../types/card';
+import { CardFormat, CardTemplate, CategoryId } from '../types/card';
 import { CARD_CATEGORIES, getCategoryById } from '../data/categories';
 import { createBlankTemplate } from '../data/fallbackTemplates';
 import { FormatSwitcher } from './FormatSwitcher';
 import { LayoutSwitcher } from './LayoutSwitcher';
 import { LayoutVariantId } from '../data/layouts';
+import { companionDataUrl, getPageBackground } from '../utils/pageDesign';
+import { PageKey } from '../types/card';
 
 interface TemplateGalleryProps {
   templates: CardTemplate[];
@@ -42,6 +44,7 @@ export const TemplateGallery: React.FC<TemplateGalleryProps> = ({
 }) => {
   const [selectedStyle, setSelectedStyle] = React.useState<string>('Alla');
   const [searchQuery, setSearchQuery] = React.useState<string>('');
+  const [suiteFilter, setSuiteFilter] = React.useState<'all' | 'folded-4' | 'double' | 'single'>('all');
 
   const categoryDef = getCategoryById(activeCategory);
 
@@ -72,9 +75,30 @@ export const TemplateGallery: React.FC<TemplateGalleryProps> = ({
     setSearchQuery('');
   }, [activeCategory]);
 
+  const matchesSuite = React.useCallback(
+    (t: CardTemplate) => {
+      if (suiteFilter === 'all') return true;
+      if (suiteFilter === 'folded-4') return t.suiteType === 'folded-4';
+      if (suiteFilter === 'double') return t.suiteType === 'double';
+      return !t.suiteType && (t.defaultFormat ?? 'folded-4') === 'single';
+    },
+    [suiteFilter]
+  );
+
+  const suiteCounts = React.useMemo(() => {
+    const inCat = categoryTemplates;
+    return {
+      all: inCat.length,
+      folded: inCat.filter((t) => t.suiteType === 'folded-4').length,
+      double: inCat.filter((t) => t.suiteType === 'double').length,
+      single: inCat.filter((t) => !t.suiteType && (t.defaultFormat ?? 'folded-4') === 'single').length,
+    };
+  }, [categoryTemplates]);
+
   const filtered = React.useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return categoryTemplates.filter((t) => {
+      if (!matchesSuite(t)) return false;
       if (selectedStyle !== 'Alla' && t.style !== selectedStyle) return false;
       if (!q) return true;
       return (
@@ -83,7 +107,7 @@ export const TemplateGallery: React.FC<TemplateGalleryProps> = ({
         t.description.toLowerCase().includes(q)
       );
     });
-  }, [categoryTemplates, selectedStyle, searchQuery]);
+  }, [categoryTemplates, selectedStyle, searchQuery, matchesSuite]);
 
   const blankTemplate = React.useMemo(
     () => createBlankTemplate(activeCategory),
@@ -132,6 +156,37 @@ export const TemplateGallery: React.FC<TemplateGalleryProps> = ({
             Kortformat
           </div>
           <FormatSwitcher value={format} onChange={onChangeFormat} size="sm" className="w-full" />
+        </div>
+
+        {/* Suite / format filter pills */}
+        <div className="flex flex-wrap gap-1" role="group" aria-label="Filtrera på kortserie">
+          {(
+            [
+              { id: 'all', label: 'Alla mallar', count: suiteCounts.all },
+              { id: 'folded-4', label: '4-sidiga kortserier', count: suiteCounts.folded },
+              { id: 'double', label: '2-sidiga kortserier', count: suiteCounts.double },
+              { id: 'single', label: 'Ensidiga', count: suiteCounts.single },
+            ] as const
+          ).map((f) => {
+            const active = suiteFilter === f.id;
+            return (
+              <button
+                key={f.id}
+                type="button"
+                onClick={() => setSuiteFilter(f.id)}
+                aria-pressed={active}
+                className={
+                  'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10.5px] font-semibold transition-colors ' +
+                  (active
+                    ? 'border-[#8A6A2F] bg-[#8A6A2F] text-white'
+                    : 'border-[#E2DBD0] bg-white text-[#4F4B43] hover:bg-[#F1ECE3]')
+                }
+              >
+                <span>{f.label}</span>
+                <span className={'text-[9.5px] ' + (active ? 'text-white/80' : 'text-[#8A847A]')}>{f.count}</span>
+              </button>
+            );
+          })}
         </div>
 
         <div className="flex items-center justify-between">
@@ -317,12 +372,52 @@ export const TemplateGallery: React.FC<TemplateGalleryProps> = ({
                       </span>
                     )}
 
+                    {tpl.pageBackgrounds && Object.keys(tpl.pageBackgrounds).length > 0 && (
+                      <span className="pointer-events-none absolute left-1.5 top-1.5 rounded-full bg-[#8A6A2F]/90 px-1.5 py-0.5 text-[9px] font-semibold text-white shadow">
+                        {tpl.suiteType === 'double' ? '2 matchande sidor' : '4 matchande sidor'}
+                      </span>
+                    )}
+
                     {isSelected && (
                       <div className="absolute right-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-[#234333] text-white shadow">
                         <Check className="h-3 w-3" />
                       </div>
                     )}
                   </div>
+
+                  {tpl.pageBackgrounds && Object.keys(tpl.pageBackgrounds).length > 0 && (
+                    <div className="flex gap-1 border-t border-[#EDE7DC] bg-[#F8F5EF] px-1.5 py-1">
+                      {(tpl.suiteType === 'double'
+                        ? (['front', 'back'] as PageKey[])
+                        : (['front', 'insideLeft', 'insideRight', 'back'] as PageKey[])
+                      ).map((pg) => {
+                        const bg = getPageBackground(tpl, pg);
+                        return (
+                          <div
+                            key={pg}
+                            className="relative aspect-[148.5/210] flex-1 overflow-hidden rounded-[2px] border border-[#E2DBD0]"
+                            style={{ backgroundColor: tpl.palette.paper }}
+                            title={
+                              pg === 'front'
+                                ? 'Framsida'
+                                : pg === 'back'
+                                ? 'Baksida'
+                                : pg === 'insideLeft'
+                                ? 'Insida vänster'
+                                : 'Insida höger'
+                            }
+                          >
+                            <img
+                              src={bg ?? companionDataUrl(pg, tpl.palette)}
+                              alt=""
+                              loading="lazy"
+                              className="h-full w-full object-cover"
+                            />
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
 
                   <div className="bg-white px-2 py-1.5">
                     <div className="truncate text-[11px] font-semibold text-[#1E2A23]">{tpl.name}</div>
@@ -342,7 +437,9 @@ export const TemplateGallery: React.FC<TemplateGalleryProps> = ({
 
         {!loading && categoryTemplates.length > 0 && filtered.length === 0 && (
           <div className="rounded-xl border border-[#E6DFD3] bg-white p-4 text-center text-xs text-[#6E6960]">
-            Inga mallar matchade sökningen.
+            {suiteFilter === 'folded-4' || suiteFilter === 'double'
+              ? 'Inga kortserier i den här kategorin ännu.'
+              : 'Inga mallar matchade sökningen.'}
           </div>
         )}
       </div>

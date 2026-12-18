@@ -1,4 +1,4 @@
-import { CardFormat, CardTemplate, PaperSizeId } from '../types/card';
+import { CardFormat, CardTemplate, PageRole, PaperSizeId } from '../types/card';
 import { FALLBACK_TEMPLATES } from '../data/fallbackTemplates';
 import { getBuiltInThemeTemplates } from '../data/themeTemplates';
 
@@ -39,6 +39,32 @@ function normalizePaperSize(raw?: string): PaperSizeId {
   return 'a4-folded-a5';
 }
 
+function normalizePageBackgrounds(
+  raw: CardTemplate
+): Partial<Record<PageRole, string>> | undefined {
+  const src = raw.pageBackgrounds as Record<string, string> | undefined;
+  if (!src || typeof src !== 'object') return undefined;
+  const alias: Record<string, PageRole> = {
+    front: 'front',
+    'inside-left': 'inside-left',
+    insideLeft: 'inside-left',
+    inside_left: 'inside-left',
+    'inside-right': 'inside-right',
+    insideRight: 'inside-right',
+    inside_right: 'inside-right',
+    back: 'back',
+  };
+  const out: Partial<Record<PageRole, string>> = {};
+  for (const [k, v] of Object.entries(src)) {
+    const role = alias[k];
+    if (role && typeof v === 'string' && v.trim()) {
+      const url = resolveAssetUrl(v);
+      if (url) out[role] = url;
+    }
+  }
+  return Object.keys(out).length > 0 ? out : undefined;
+}
+
 function normalizeTemplate(raw: CardTemplate): CardTemplate {
   return {
     ...raw,
@@ -46,6 +72,9 @@ function normalizeTemplate(raw: CardTemplate): CardTemplate {
     style: raw.style || 'Julkort',
     description: raw.description || '',
     backgroundImage: resolveAssetUrl(raw.backgroundImage),
+    pageBackgrounds: normalizePageBackgrounds(raw),
+    suiteType:
+      raw.suiteType === 'folded-4' || raw.suiteType === 'double' ? raw.suiteType : undefined,
     palette: {
       primary: raw.palette?.primary || '#1E3F31',
       accent: raw.palette?.accent || '#C49A45',
@@ -106,6 +135,7 @@ export async function loadRuntimeTemplates(): Promise<{
     `${normalizedBase}templates/batch-1.json`,
     `${normalizedBase}templates/batch-2.json`,
     `${normalizedBase}templates/batch-3.json`,
+    `${normalizedBase}templates/batch-4-suites.json`,
   ];
 
   const results = await Promise.allSettled(urls.map((u) => fetchBatch(u)));

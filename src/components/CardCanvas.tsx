@@ -15,6 +15,7 @@ import {
   getPhotoNatural,
   getSlotFitMode,
 } from '../utils/photoFit';
+import { companionDataUrl, getPageBackground } from '../utils/pageDesign';
 
 const REFERENCE_PAGE_WIDTH_PX = 560;
 
@@ -295,37 +296,26 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
           backgroundColor: project.palette.paper || '#FFFFFF',
         }}
       >
-        {/* Front background illustration */}
-        {page === 'front' && project.backgroundImage && (
+        {/* Page background artwork (dedicated per page, or front background) */}
+        {getPageBackground(project, page) && (
           <img
-            src={project.backgroundImage}
+            src={getPageBackground(project, page)}
             alt="Kortbakgrund"
             draggable={false}
             className="pointer-events-none absolute inset-0 h-full w-full object-cover"
           />
         )}
 
-        {/* Subtle decorative frame on inside & back pages */}
-        {page !== 'front' && project.showInsideFrame && (
-          <>
-            <div
-              className="pointer-events-none absolute"
-              style={{
-                inset: '4.5%',
-                border: `${Math.max(1, 1.4 * scale)}px solid ${project.palette.accent || '#C49A45'}`,
-                opacity: 0.45,
-              }}
-            />
-            <div
-              className="pointer-events-none absolute"
-              style={{
-                inset: '5.6%',
-                border: `${Math.max(0.75, 0.8 * scale)}px solid ${project.palette.accent || '#C49A45'}`,
-                opacity: 0.22,
-              }}
-            />
-          </>
+        {/* Palette-matched companion design for pages without bespoke artwork */}
+        {page !== 'front' && !getPageBackground(project, page) && project.showInsideFrame && (
+          <img
+            src={companionDataUrl(page, project.palette)}
+            alt=""
+            draggable={false}
+            className="pointer-events-none absolute inset-0 h-full w-full"
+          />
         )}
+
 
         {/* Photo slots */}
         {pageSlots.map((slot) => {
@@ -629,24 +619,22 @@ export const CardPagePreview: React.FC<{
         backgroundColor: project.palette.paper || '#FFFFFF',
       }}
     >
-      {page === 'front' && project.backgroundImage && (
+      {getPageBackground(project, page) && (
         <img
-          src={project.backgroundImage}
+          src={getPageBackground(project, page)}
           alt=""
           className="pointer-events-none absolute inset-0 h-full w-full object-cover"
         />
       )}
 
-      {page !== 'front' && project.showInsideFrame && (
-        <div
-          className="pointer-events-none absolute"
-          style={{
-            inset: '4.5%',
-            border: `${Math.max(0.75, 1.4 * scale)}px solid ${project.palette.accent || '#C49A45'}`,
-            opacity: 0.45,
-          }}
+      {page !== 'front' && !getPageBackground(project, page) && project.showInsideFrame && (
+        <img
+          src={companionDataUrl(page, project.palette)}
+          alt=""
+          className="pointer-events-none absolute inset-0 h-full w-full"
         />
       )}
+
 
       {slots.map((slot) => {
         const borderRadius = getShapeBorderRadius(slot.shape);

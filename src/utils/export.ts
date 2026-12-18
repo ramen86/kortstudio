@@ -9,6 +9,7 @@ import {
 import { getPageDimensionsMm } from '../data/formats';
 import { resolveFontFamily } from '../data/fonts';
 import { computePhotoSizePct, getSlotFitMode } from './photoFit';
+import { companionDataUrl, getPageBackground } from './pageDesign';
 
 const REFERENCE_PAGE_WIDTH_PX = 560;
 
@@ -167,31 +168,22 @@ export async function renderPageToCanvas(
   ctx.fillStyle = project.palette.paper || '#FFFFFF';
   ctx.fillRect(0, 0, widthPx, heightPx);
 
-  // 2. Front background illustration or subtle interior frame
-  if (page === 'front' && project.backgroundImage) {
+  // 2. Page background artwork: dedicated page art, front background, or companion design
+  const pageBg = getPageBackground(project, page);
+  if (pageBg) {
     try {
-      const bgImg = await loadImage(project.backgroundImage);
+      const bgImg = await loadImage(pageBg);
       drawCoverImage(ctx, bgImg, 0, 0, widthPx, heightPx);
     } catch {
       // Fallback to paper color
     }
   } else if (page !== 'front' && project.showInsideFrame) {
-    const inset = Math.round(widthPx * 0.045);
-    const innerInset = Math.round(widthPx * 0.056);
-    ctx.save();
-    ctx.strokeStyle = project.palette.accent || '#C49A45';
-    ctx.globalAlpha = 0.45;
-    ctx.lineWidth = Math.max(1.5, 1.4 * scale);
-    ctx.strokeRect(inset, inset, widthPx - inset * 2, heightPx - inset * 2);
-    ctx.globalAlpha = 0.22;
-    ctx.lineWidth = Math.max(1, 0.8 * scale);
-    ctx.strokeRect(
-      innerInset,
-      innerInset,
-      widthPx - innerInset * 2,
-      heightPx - innerInset * 2
-    );
-    ctx.restore();
+    try {
+      const companion = await loadImage(companionDataUrl(page, project.palette));
+      ctx.drawImage(companion, 0, 0, widthPx, heightPx);
+    } catch {
+      // Ignore
+    }
   }
 
   // 3. Photo slots

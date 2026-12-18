@@ -78,6 +78,8 @@ export interface TextBlock {
   letterSpacing?: number; // em, e.g. 0.05
 }
 
+export type PageRole = 'front' | 'inside-left' | 'inside-right' | 'back';
+
 export interface CardTemplate {
   id: string;
   name: string;
@@ -85,6 +87,10 @@ export interface CardTemplate {
   style: string;
   description: string;
   backgroundImage?: string;
+  /** Dedicated artwork per page (relative paths or resolved URLs). */
+  pageBackgrounds?: Partial<Record<PageRole, string>>;
+  /** Set on dedicated multi-page suites. */
+  suiteType?: 'folded-4' | 'double';
   palette: TemplatePalette;
   defaultFormat?: CardFormat;
   defaultPaperSize?: PaperSizeId;
@@ -120,6 +126,8 @@ export interface CardProject {
   templateId: string;
   templateName: string;
   backgroundImage?: string;
+  pageBackgrounds?: Partial<Record<PageRole, string>>;
+  suiteType?: 'folded-4' | 'double';
   showInsideFrame: boolean;
   palette: TemplatePalette;
   format: CardFormat;

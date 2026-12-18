@@ -34,10 +34,18 @@ function createProjectFromTemplate(
   existing?: CardProject | null,
   keepContent = false
 ): CardProject {
-  const format = existing && keepContent
+  // Dedicated suites always switch the project to their own format.
+  const isSuite = tpl.suiteType === 'folded-4' || tpl.suiteType === 'double';
+  const format = isSuite
+    ? (tpl.suiteType as CardFormat)
+    : existing && keepContent
     ? existing.format
     : tpl.defaultFormat || 'folded-4';
-  const paperSize = existing && keepContent
+  const paperSize = isSuite
+    ? tpl.suiteType === 'folded-4'
+      ? 'a4-folded-a5'
+      : 'a5'
+    : existing && keepContent
     ? existing.paperSize
     : tpl.defaultPaperSize || 'a4-folded-a5';
 
@@ -96,6 +104,8 @@ function createProjectFromTemplate(
     templateId: tpl.id,
     templateName: tpl.name,
     backgroundImage: tpl.backgroundImage,
+    pageBackgrounds: tpl.pageBackgrounds ? { ...tpl.pageBackgrounds } : undefined,
+    suiteType: tpl.suiteType,
     showInsideFrame: !tpl.isBlank,
     palette: { ...tpl.palette },
     format,
