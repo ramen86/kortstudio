@@ -20,6 +20,12 @@ export function loadProjectFromLocalStorage(): CardProject | null {
     if (!parsed || !Array.isArray(parsed.photoSlots) || !Array.isArray(parsed.textBlocks)) {
       return null;
     }
+    // Rename legacy back-page slot label "Familjebild" -> "Foto baksida"
+    parsed.photoSlots = parsed.photoSlots.map((slot) =>
+      slot.page === 'back' && typeof slot.label === 'string' && /^familjebild/i.test(slot.label.trim())
+        ? { ...slot, label: 'Foto baksida' }
+        : slot
+    );
     return parsed;
   } catch {
     return null;

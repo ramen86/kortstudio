@@ -10,6 +10,7 @@ import { getPageDimensionsMm } from '../data/formats';
 import { resolveFontFamily } from '../data/fonts';
 import { computePhotoSizePct, getSlotFitMode } from './photoFit';
 import { companionDataUrl, getPageBackground } from './pageDesign';
+import { drawFadeMask, getFadeStrength } from './photoFade';
 
 const REFERENCE_PAGE_WIDTH_PX = 560;
 
@@ -194,7 +195,56 @@ export async function renderPageToCanvas(
     const sw = (slot.w / 100) * widthPx;
     const sh = (slot.h / 100) * heightPx;
 
-    if (slot.photo?.src) {
+    const fade = Boolean(slot.fadeEdge && slot.photo?.src);
+
+    if (slot.photo?.src && fade) {
+      try {
+        const photoImg = await loadImage(slot.photo.src);
+        const W = Math.max(1, Math.ceil(sw));
+        const H = Math.max(1, Math.ceil(sh));
+        const off = document.createElement('canvas');
+        off.width = W;
+        off.height = H;
+        const octx = off.getContext('2d')!;
+        const kx = W / sw;
+        const ky = H / sh;
+
+        const sizePct = computePhotoSizePct(
+          sw / sh,
+          photoImg.naturalWidth,
+          photoImg.naturalHeight,
+          getSlotFitMode(slot)
+        );
+        const baseW = (sizePct.widthPct / 100) * sw;
+        const baseH = (sizePct.heightPct / 100) * sh;
+        const cx = sw / 2 + (slot.photo.offsetX / 100) * sw;
+        const cy = sh / 2 + (slot.photo.offsetY / 100) * sh;
+
+        octx.save();
+        octx.scale(kx, ky);
+        octx.translate(cx, cy);
+        octx.rotate((slot.photo.rotation * Math.PI) / 180);
+        octx.scale(slot.photo.zoom, slot.photo.zoom);
+        octx.filter = buildFilterString(slot);
+        octx.drawImage(photoImg, -baseW / 2, -baseH / 2, baseW, baseH);
+        octx.restore();
+
+        const mask = document.createElement('canvas');
+        mask.width = W;
+        mask.height = H;
+        const mctx = mask.getContext('2d')!;
+        drawFadeMask(mctx, slot.shape, W, H, getFadeStrength(slot));
+
+        octx.save();
+        octx.globalCompositeOperation = 'destination-in';
+        octx.drawImage(mask, 0, 0);
+        octx.restore();
+
+        ctx.drawImage(off, sx, sy, sw, sh);
+      } catch {
+        // Ignore broken image
+      }
+    } else if (slot.photo?.src) {
       try {
         const photoImg = await loadImage(slot.photo.src);
         ctx.save();
@@ -230,7 +280,7 @@ export async function renderPageToCanvas(
 
     // Slot border (only draw border if photo exists or slot explicitly has borderWidth > 0)
     const bw = (slot.borderWidth ?? 0) * scale;
-    if (bw > 0 && slot.photo?.src) {
+    if (bw > 0 && slot.photo?.src && !fade) {
       ctx.save();
       traceSlotPath(ctx, slot.shape, sx, sy, sw, sh);
       ctx.strokeStyle = slot.borderColor || project.palette.accent || '#C49A45';
@@ -430,3 +480,220 @@ export async function exportProjectAsPdf(
   onProgress?.('Skapar PDF...');
   pdf.save(`${safeName || 'kort'}-utskrift.pdf`);
 }
+
+// ---------------------------------------------------------------------------
+// Print-ready JPG export (300 DPI, JFIF density metadata set to 300 x 300 DPI)
+// ---------------------------------------------------------------------------
+
+export const JPG_QUALITY = 0.95;
+export const PRINT_DPI = 300;
+
+function canvasToJpegBlob(canvas: HTMLCanvasElement, quality: number): Promise<Blob> {
+  return new Promise((resolve, reject) => {
+    // JPEG has no transparency: composite onto white first.
+    const flat = document.createElement('canvas');
+    flat.width = canvas.width;
+    flat.height = canvas.height;
+    const ctx = flat.getContext('2d');
+    if (!ctx) {
+      reject(new Error('Kunde inte skapa canvas-kontext.'));
+      return;
+    }
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(0, 0, flat.width, flat.height);
+    ctx.drawImage(canvas, 0, 0);
+    flat.toBlob(
+      (blob) => (blob ? resolve(blob) : reject(new Error('Kunde inte skapa JPG.'))),
+      'image/jpeg',
+      quality
+    );
+  });
+}
+
+/**
+ * Sets JFIF APP0 density to 300 x 300 DPI. If no JFIF APP0 segment exists at
+ * offset 2, inserts one right after SOI. Returns the original bytes if the
+ * file is not a JPEG.
+ */
+export function setJpegDpi(buffer: ArrayBuffer, dpi = PRINT_DPI): ArrayBuffer {
+  const src = new Uint8Array(buffer);
+  if (src.length < 4 || src[0] !== 0xff || src[1] !== 0xd8) return buffer;
+
+  const hi = (dpi >> 8) & 0xff;
+  const lo = dpi & 0xff;
+
+  // APP0 at offset 2 with "JFIF\0" identifier
+  if (
+    src[2] === 0xff &&
+    src[3] === 0xe0 &&
+    src.length >= 18 &&
+    src[6] === 0x4a &&
+    src[7] === 0x46 &&
+    src[8] === 0x49 &&
+    src[9] === 0x46 &&
+    src[10] === 0x00
+  ) {
+    const out = new Uint8Array(src);
+    out[13] = 0x01; // units: dots per inch
+    out[14] = hi;
+    out[15] = lo;
+    out[16] = hi;
+    out[17] = lo;
+    return out.buffer;
+  }
+
+  // Fallback: insert a JFIF APP0 segment after SOI
+  const app0 = new Uint8Array([
+    0xff, 0xe0, 0x00, 0x10,
+    0x4a, 0x46, 0x49, 0x46, 0x00,
+    0x01, 0x01,
+    0x01,
+    hi, lo,
+    hi, lo,
+    0x00, 0x00,
+  ]);
+  const out = new Uint8Array(src.length + app0.length);
+  out.set(src.subarray(0, 2), 0);
+  out.set(app0, 2);
+  out.set(src.subarray(2), 2 + app0.length);
+  return out.buffer;
+}
+
+export async function canvasToPrintJpeg(canvas: HTMLCanvasElement): Promise<Blob> {
+  const blob = await canvasToJpegBlob(canvas, JPG_QUALITY);
+  const patched = setJpegDpi(await blob.arrayBuffer(), PRINT_DPI);
+  return new Blob([patched], { type: 'image/jpeg' });
+}
+
+function downloadBlob(blob: Blob, fileName: string): void {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = fileName;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+
+function delay(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+export function safeProjectName(project: CardProject): string {
+  return (
+    (project.templateName || 'kortstudio')
+      .toLowerCase()
+      .replace(/[^a-z0-9åäö-]+/gi, '-')
+      .replace(/^-+|-+$/g, '') || 'kort'
+  );
+}
+
+const PAGE_FILE_NAMES: Record<PageKey, string> = {
+  front: 'framsida',
+  insideLeft: 'insida-vanster',
+  insideRight: 'insida-hoger',
+  back: 'baksida',
+};
+
+function drawFoldMarksOnCanvas(canvas: HTMLCanvasElement, centerX: number): void {
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  const tick = Math.round((4.5 / 25.4) * PRINT_DPI);
+  ctx.save();
+  ctx.strokeStyle = '#A0A0A0';
+  ctx.lineWidth = Math.max(1, Math.round((0.2 / 25.4) * PRINT_DPI));
+  ctx.beginPath();
+  ctx.moveTo(centerX, 0);
+  ctx.lineTo(centerX, tick);
+  ctx.moveTo(centerX, canvas.height - tick);
+  ctx.lineTo(centerX, canvas.height);
+  ctx.stroke();
+  ctx.restore();
+}
+
+/** Renders two pages side by side as one double-width print sheet. */
+export async function renderSheetToCanvas(
+  project: CardProject,
+  left: PageKey,
+  right: PageKey,
+  foldMarks = true
+): Promise<HTMLCanvasElement> {
+  const [l, r] = await Promise.all([
+    renderPageToCanvas(project, left, PRINT_DPI),
+    renderPageToCanvas(project, right, PRINT_DPI),
+  ]);
+  const sheet = document.createElement('canvas');
+  sheet.width = l.width + r.width;
+  sheet.height = Math.max(l.height, r.height);
+  const ctx = sheet.getContext('2d');
+  if (!ctx) throw new Error('Kunde inte skapa canvas-kontext.');
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillRect(0, 0, sheet.width, sheet.height);
+  ctx.drawImage(l, 0, 0);
+  ctx.drawImage(r, l.width, 0);
+  if (foldMarks) drawFoldMarksOnCanvas(sheet, l.width);
+  return sheet;
+}
+
+export async function exportPageAsJpg(project: CardProject, page: PageKey): Promise<void> {
+  const canvas = await renderPageToCanvas(project, page, PRINT_DPI);
+  const blob = await canvasToPrintJpeg(canvas);
+  downloadBlob(blob, safeProjectName(project) + '-' + PAGE_FILE_NAMES[page] + '-300dpi.jpg');
+}
+
+/** All pages separately as JPG, one download per page with a small delay between. */
+export async function exportAllPagesAsJpg(
+  project: CardProject,
+  onProgress?: (msg: string) => void
+): Promise<number> {
+  const pages: PageKey[] =
+    project.format === 'folded-4'
+      ? ['front', 'insideLeft', 'insideRight', 'back']
+      : project.format === 'double'
+      ? ['front', 'back']
+      : ['front'];
+  for (let i = 0; i < pages.length; i++) {
+    onProgress?.('Renderar ' + PAGE_FILE_NAMES[pages[i]] + ' som JPG (300 DPI)...');
+    await exportPageAsJpg(project, pages[i]);
+    if (i < pages.length - 1) await delay(450);
+  }
+  return pages.length;
+}
+
+/** Folded card: two double-width print sheets (outside + inside) as JPG. */
+export async function exportFoldedSheetsAsJpg(
+  project: CardProject,
+  foldMarks = true,
+  onProgress?: (msg: string) => void
+): Promise<void> {
+  const name = safeProjectName(project);
+  onProgress?.('Renderar utsidan (Baksida + Framsida) som JPG...');
+  const outside = await renderSheetToCanvas(project, 'back', 'front', foldMarks);
+  downloadBlob(await canvasToPrintJpeg(outside), name + '-ark1-utsida-300dpi.jpg');
+  await delay(450);
+  onProgress?.('Renderar insidan (Vänster + Höger) som JPG...');
+  const inside = await renderSheetToCanvas(project, 'insideLeft', 'insideRight', foldMarks);
+  downloadBlob(await canvasToPrintJpeg(inside), name + '-ark2-insida-300dpi.jpg');
+}
+
+/** Pixel dimensions at 300 DPI for UI display. */
+export function getPrintPixelSize(
+  project: CardProject,
+  sheet = false
+): { widthPx: number; heightPx: number; widthMm: number; heightMm: number } {
+  const { widthMm, heightMm } = getPageDimensionsMm(
+    project.paperSize,
+    project.customWidthMm,
+    project.customHeightMm
+  );
+  const w = sheet ? widthMm * 2 : widthMm;
+  return {
+    widthPx: Math.round((w / 25.4) * PRINT_DPI),
+    heightPx: Math.round((heightMm / 25.4) * PRINT_DPI),
+    widthMm: w,
+    heightMm,
+  };
+}
+
+

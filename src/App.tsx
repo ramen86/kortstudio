@@ -665,6 +665,7 @@ export default function App() {
         open={exportOpen}
         onClose={() => setExportOpen(false)}
         project={project}
+        activePage={activePage}
         onSaveJson={() => {
           downloadProjectJson(project);
           showToast('Projektfil (.json) nedladdad!');

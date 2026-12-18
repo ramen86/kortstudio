@@ -667,6 +667,54 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                   </div>
                 )}
 
+                {/* Edge feathering */}
+                {selectedSlot.photo && (
+                  <div className="space-y-2.5 rounded-xl border border-[#E5DFD5] bg-white p-3">
+                    <label className="flex cursor-pointer items-center justify-between gap-2">
+                      <span className="text-xs font-semibold text-[#1E2A23]">
+                        Tona ut kanter (ingen ram)
+                      </span>
+                      <input
+                        type="checkbox"
+                        checked={Boolean(selectedSlot.fadeEdge)}
+                        onChange={(e) =>
+                          onUpdateSlot(selectedSlot.id, (s) => ({
+                            ...s,
+                            fadeEdge: e.target.checked,
+                            fadeStrength: s.fadeStrength ?? 35,
+                          }))
+                        }
+                        className="h-4 w-4 rounded accent-[#234333]"
+                      />
+                    </label>
+                    {selectedSlot.fadeEdge && (
+                      <div>
+                        <div className="flex justify-between text-[11px] text-[#5D5850]">
+                          <span>Uttoning</span>
+                          <span>{selectedSlot.fadeStrength ?? 35} %</span>
+                        </div>
+                        <input
+                          type="range"
+                          min={10}
+                          max={80}
+                          step={1}
+                          value={selectedSlot.fadeStrength ?? 35}
+                          onChange={(e) =>
+                            onUpdateSlot(selectedSlot.id, (s) => ({
+                              ...s,
+                              fadeStrength: Number(e.target.value),
+                            }))
+                          }
+                          className="mt-0.5 w-full"
+                        />
+                        <p className="mt-1 text-[10px] leading-snug text-[#8A8377]">
+                          Bildens kanter tonas mjukt ut så att fotot smälter ihop med bakgrunden.
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                )}
+
                 {/* Frame border & size */}
                 <div className="space-y-2.5 rounded-xl border border-[#E5DFD5] bg-white p-3">
                   <span className="block text-[11px] font-semibold uppercase tracking-wider text-[#7A756B]">

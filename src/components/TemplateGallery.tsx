@@ -136,6 +136,7 @@ export const TemplateGallery: React.FC<TemplateGalleryProps> = ({
                     : 'border-[#E2DBD0] bg-white text-[#4F4B43] hover:bg-[#F1ECE3]')
                 }
               >
+                {cat.emoji && <span aria-hidden="true">{cat.emoji}</span>}
                 <span>{cat.shortName}</span>
                 <span
                   className={

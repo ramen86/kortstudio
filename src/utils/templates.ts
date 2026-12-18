@@ -136,6 +136,7 @@ export async function loadRuntimeTemplates(): Promise<{
     `${normalizedBase}templates/batch-2.json`,
     `${normalizedBase}templates/batch-3.json`,
     `${normalizedBase}templates/batch-4-suites.json`,
+    `${normalizedBase}templates/batch-5-seasonal.json`,
   ];
 
   const results = await Promise.allSettled(urls.map((u) => fetchBatch(u)));

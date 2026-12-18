@@ -15,7 +15,14 @@ import {
   getPageDimensionsMm,
   PAGE_LABELS,
 } from '../data/formats';
-import { exportPageAsPng, exportProjectAsPdf } from '../utils/export';
+import {
+  exportAllPagesAsJpg,
+  exportFoldedSheetsAsJpg,
+  exportPageAsJpg,
+  exportPageAsPng,
+  exportProjectAsPdf,
+  getPrintPixelSize,
+} from '../utils/export';
 
 interface ExportModalProps {
   open: boolean;
@@ -23,6 +30,7 @@ interface ExportModalProps {
   project: CardProject;
   onSaveJson: () => void;
   onLoadJson: (file: File) => void;
+  activePage?: PageKey;
 }
 
 export const ExportModal: React.FC<ExportModalProps> = ({
@@ -31,8 +39,10 @@ export const ExportModal: React.FC<ExportModalProps> = ({
   project,
   onSaveJson,
   onLoadJson,
+  activePage = 'front',
 }) => {
   const [busy, setBusy] = React.useState(false);
+  const [jpgFoldMarks, setJpgFoldMarks] = React.useState(true);
   const [progressText, setProgressText] = React.useState<string>('');
   const [doneText, setDoneText] = React.useState<string>('');
   const [errorText, setErrorText] = React.useState<string>('');
@@ -97,6 +107,25 @@ export const ExportModal: React.FC<ExportModalProps> = ({
       setProgressText('');
     }
   };
+
+
+  const runJpg = async (label: string, fn: () => Promise<string>) => {
+    setBusy(true);
+    setDoneText('');
+    setErrorText('');
+    setProgressText(label);
+    try {
+      const done = await fn();
+      setDoneText(done);
+    } catch (err) {
+      setErrorText(err instanceof Error ? err.message : 'Kunde inte exportera JPG.');
+    } finally {
+      setBusy(false);
+      setProgressText('');
+    }
+  };
+
+  const jpgPage: PageKey = formatDef.pages.includes(activePage) ? activePage : 'front';
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-xs">
@@ -192,6 +221,121 @@ export const ExportModal: React.FC<ExportModalProps> = ({
                   </span>
                 </button>
               ))}
+            </div>
+          </div>
+
+          {/* JPG for print */}
+          <div className="rounded-xl border border-[#D8D0C2] bg-white p-4">
+            <div className="flex items-start gap-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#8A6A2F] text-white">
+                <ImageIcon className="h-5 w-5" />
+              </div>
+              <div className="flex-1">
+                <div className="text-sm font-semibold text-[#1E2A23]">JPG för utskrift (300 DPI)</div>
+                <p className="mt-0.5 text-xs leading-relaxed text-[#615C53]">
+                  Högupplösta JPG-filer i 300 DPI med inbäddad utskriftsupplösning 300 × 300 DPI, så att
+                  fotolabb och skrivardialoger skriver ut i exakt kortstorlek.{' '}
+                  {(() => {
+                    const px = getPrintPixelSize(project);
+                    return (
+                      'En sida: ' + px.widthMm + ' × ' + px.heightMm + ' mm = ' + px.widthPx + ' × ' + px.heightPx + ' px.'
+                    );
+                  })()}
+                  {project.format === 'folded-4' &&
+                    (() => {
+                      const sh = getPrintPixelSize(project, true);
+                      return (
+                        ' Ett utskriftsark: ' + sh.widthMm + ' × ' + sh.heightMm + ' mm = ' + sh.widthPx + ' × ' + sh.heightPx + ' px.'
+                      );
+                    })()}
+                </p>
+
+                <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() =>
+                      runJpg('Renderar ' + PAGE_LABELS[jpgPage].label.toLowerCase() + ' som JPG (300 DPI)...', async () => {
+                        await exportPageAsJpg(project, jpgPage);
+                        return PAGE_LABELS[jpgPage].label + ' nedladdad som JPG (300 DPI)!';
+                      })
+                    }
+                    className="rounded-lg border border-[#E2DBD0] bg-[#FAF8F4] px-3 py-2 text-left text-xs font-medium text-[#2A302C] hover:border-[#8A6A2F]/60 hover:bg-[#F2EDE3] disabled:opacity-50"
+                  >
+                    <span className="block font-semibold">Aktuell sida som JPG (300 DPI)</span>
+                    <span className="block text-[10px] text-[#7A756B]">{PAGE_LABELS[jpgPage].label}</span>
+                  </button>
+
+                  {project.format === 'folded-4' ? (
+                    <>
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() =>
+                          runJpg('Renderar utskriftsark som JPG (300 DPI)...', async () => {
+                            await exportFoldedSheetsAsJpg(project, jpgFoldMarks, (m) => setProgressText(m));
+                            return '2 utskriftsark nedladdade som JPG (300 DPI): Utsida & Insida!';
+                          })
+                        }
+                        className="rounded-lg border border-[#E2DBD0] bg-[#FAF8F4] px-3 py-2 text-left text-xs font-medium text-[#2A302C] hover:border-[#8A6A2F]/60 hover:bg-[#F2EDE3] disabled:opacity-50"
+                      >
+                        <span className="block font-semibold">Utskriftsark som JPG</span>
+                        <span className="block text-[10px] text-[#7A756B]">2 st 300 DPI — Utsida &amp; Insida</span>
+                      </button>
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() =>
+                          runJpg('Renderar alla sidor som JPG (300 DPI)...', async () => {
+                            const n = await exportAllPagesAsJpg(project, (m) => setProgressText(m));
+                            return 'Alla ' + n + ' sidor nedladdade separat som JPG (300 DPI)!';
+                          })
+                        }
+                        className="rounded-lg border border-[#E2DBD0] bg-[#FAF8F4] px-3 py-2 text-left text-xs font-medium text-[#2A302C] hover:border-[#8A6A2F]/60 hover:bg-[#F2EDE3] disabled:opacity-50 sm:col-span-2"
+                      >
+                        <span className="block font-semibold">Alla 4 sidor separat som JPG (300 DPI)</span>
+                        <span className="block text-[10px] text-[#7A756B]">Framsida, insida vänster, insida höger, baksida</span>
+                      </button>
+                    </>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() =>
+                        runJpg('Renderar alla sidor som JPG (300 DPI)...', async () => {
+                          const n = await exportAllPagesAsJpg(project, (m) => setProgressText(m));
+                          return n === 1
+                            ? 'Framsidan nedladdad som JPG (300 DPI)!'
+                            : 'Alla ' + n + ' sidor nedladdade som JPG (300 DPI)!';
+                        })
+                      }
+                      className="rounded-lg border border-[#E2DBD0] bg-[#FAF8F4] px-3 py-2 text-left text-xs font-medium text-[#2A302C] hover:border-[#8A6A2F]/60 hover:bg-[#F2EDE3] disabled:opacity-50"
+                    >
+                      <span className="block font-semibold">Alla sidor som JPG (300 DPI)</span>
+                      <span className="block text-[10px] text-[#7A756B]">
+                        {project.format === 'double' ? 'Framsida + Baksida (2 filer)' : 'Framsida (1 fil)'}
+                      </span>
+                    </button>
+                  )}
+                </div>
+
+                {project.format === 'folded-4' && (
+                  <>
+                    <label className="mt-2 flex cursor-pointer items-center gap-2 text-[11px] text-[#4C514D]">
+                      <input
+                        type="checkbox"
+                        checked={jpgFoldMarks}
+                        onChange={(e) => setJpgFoldMarks(e.target.checked)}
+                        className="h-3.5 w-3.5 rounded accent-[#234333]"
+                      />
+                      Vikmarkeringar på utskriftsarken
+                    </label>
+                    <p className="mt-1.5 text-[11px] text-[#615C53]">
+                      <strong>Utskriftstips:</strong> Skriv ut dubbelsidigt, vänd längs kortsidan, 100 % skala.
+                    </p>
+                  </>
+                )}
+              </div>
             </div>
           </div>
 

@@ -4,7 +4,12 @@ export type CategoryId =
   | 'tackkort'
   | 'dop'
   | 'brollop'
-  | 'inbjudan';
+  | 'inbjudan'
+  | 'pask'
+  | 'midsommar'
+  | 'halloween'
+  | 'nyar'
+  | 'jul-nyar';
 
 export type CardFormat = 'single' | 'double' | 'folded-4';
 
@@ -59,6 +64,10 @@ export interface PhotoSlot {
   borderColor?: string;
   borderWidth?: number; // px at 560px reference width
   photo?: PhotoData;
+  /** Feather the photo edges so it blends into the background (no frame). */
+  fadeEdge?: boolean;
+  /** Feather strength in % (10-80, default 35). */
+  fadeStrength?: number;
   /** 'cover' = Fyll ram (default), 'contain' = Visa hela bilden */
   fitMode?: 'cover' | 'contain';
 }
@@ -105,6 +114,8 @@ export interface CategoryDefinition {
   shortName: string;
   description: string;
   comingSoon?: boolean;
+  /** Emoji shown next to the category name. */
+  emoji?: string;
   accentColor: string;
   defaultGreeting: string;
   defaultInsideText: string;

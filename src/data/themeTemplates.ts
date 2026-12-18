@@ -151,7 +151,7 @@ function buildTemplate(t: ThemeSpec, seed: number): CardTemplate {
       { id: 'front-main', page: 'front', label: 'Infoga foto här', shape: t.frontShape, x: 18, y: 25, w: 64, h: 48, borderColor: t.accent, borderWidth: 2 },
       { id: 'inside-left', page: 'insideLeft', label: 'Foto 1', shape: 'rounded', x: 15, y: 15, w: 70, h: 58, borderColor: t.accent, borderWidth: 2 },
       { id: 'inside-right', page: 'insideRight', label: 'Foto 2', shape: 'rounded', x: 15, y: 15, w: 70, h: 58, borderColor: t.accent, borderWidth: 2 },
-      { id: 'back-family', page: 'back', label: 'Familjebild', shape: 'circle', x: (100 - circleW) / 2, y: 20, w: circleW, h: Math.round(circleW * 0.707), borderColor: t.accent, borderWidth: 2 },
+      { id: 'back-family', page: 'back', label: 'Foto baksida', shape: 'circle', x: (100 - circleW) / 2, y: 20, w: circleW, h: Math.round(circleW * 0.707), borderColor: t.accent, borderWidth: 2 },
     ],
     textBlocks: [
       { id: 'front-title', page: 'front', text: t.title, x: 50, y: 14, fontFamily: t.titleFont, fontSize: 46, color: t.primary, align: 'center', fontWeight: 600 },

@@ -56,7 +56,7 @@ export const FALLBACK_TEMPLATES: CardTemplate[] = [
       {
         id: 'slot-back-family',
         page: 'back',
-        label: 'Familjebild (Baksida)',
+        label: 'Foto baksida',
         shape: 'circle',
         x: 24,
         y: 22,

@@ -16,6 +16,7 @@ import {
   getSlotFitMode,
 } from '../utils/photoFit';
 import { companionDataUrl, getPageBackground } from '../utils/pageDesign';
+import { fadeMaskStyle } from '../utils/photoFade';
 
 const REFERENCE_PAGE_WIDTH_PX = 560;
 
@@ -319,6 +320,7 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
 
         {/* Photo slots */}
         {pageSlots.map((slot) => {
+          const fade = Boolean(slot.fadeEdge && slot.photo);
           const isSelected =
             selection.type === 'slot' && selection.id === slot.id;
           const isDragOver = dragOverSlotId === slot.id;
@@ -366,9 +368,12 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
                 style={{
                   borderRadius,
                   border:
-                    bw > 0
+                    bw > 0 && !fade
                       ? `${bw}px solid ${slot.borderColor || project.palette.accent || '#C49A45'}`
                       : undefined,
+                  ...(fade
+                    ? { borderRadius: 0, ...fadeMaskStyle(slot, (slot.w / slot.h) * (dims.widthMm / dims.heightMm)) }
+                    : {}),
                   boxShadow: isDragOver
                     ? '0 0 0 3px #234333'
                     : isSelected
@@ -650,9 +655,12 @@ export const CardPagePreview: React.FC<{
               height: `${slot.h}%`,
               borderRadius,
               border:
-                bw > 0 && slot.photo
+                bw > 0 && slot.photo && !slot.fadeEdge
                   ? `${bw}px solid ${slot.borderColor || project.palette.accent || '#C49A45'}`
                   : undefined,
+              ...(slot.fadeEdge && slot.photo
+                ? { borderRadius: 0, ...fadeMaskStyle(slot, (slot.w / slot.h) * (dims.widthMm / dims.heightMm)) }
+                : {}),
             }}
           >
             {slot.photo ? (

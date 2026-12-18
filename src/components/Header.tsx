@@ -75,7 +75,7 @@ export const Header: React.FC<HeaderProps> = ({
         {/* Center: Extensible category navigation */}
         <nav
           aria-label="Kortkategorier"
-          className="hidden md:flex items-center gap-1 overflow-x-auto rounded-full border border-[#E5DFD5] bg-[#F2EEE7] p-1"
+          className="hidden min-w-0 md:flex items-center gap-1 overflow-x-auto rounded-full border border-[#E5DFD5] bg-[#F2EEE7] p-1"
         >
           {CARD_CATEGORIES.map((cat) => {
             const isActive = cat.id === activeCategory;
@@ -84,12 +84,13 @@ export const Header: React.FC<HeaderProps> = ({
                 key={cat.id}
                 type="button"
                 onClick={() => onSelectCategory(cat.id)}
-                className={`flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium transition-all whitespace-nowrap ${
+                className={`flex items-center gap-1.5 shrink-0 rounded-full px-3 py-1 text-xs font-medium transition-all whitespace-nowrap ${
                   isActive
                     ? 'bg-white text-[#1E2A23] shadow-sm ring-1 ring-black/5'
                     : 'text-[#666259] hover:text-[#1E2A23]'
                 }`}
               >
+                {cat.emoji && <span aria-hidden="true">{cat.emoji}</span>}
                 <span>{cat.shortName}</span>
                 <span
                   className={`rounded-full px-1.5 text-[10px] font-semibold ${
@@ -164,12 +165,13 @@ export const Header: React.FC<HeaderProps> = ({
               key={cat.id}
               type="button"
               onClick={() => onSelectCategory(cat.id)}
-              className={`flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-medium whitespace-nowrap ${
+              className={`flex items-center gap-1 shrink-0 rounded-full px-2.5 py-1 text-[11px] font-medium whitespace-nowrap ${
                 isActive
                   ? 'bg-[#234333] text-white'
                   : 'bg-white/80 text-[#5C5951] border border-[#E4DEC9]'
               }`}
             >
+              {cat.emoji && <span aria-hidden="true">{cat.emoji}</span>}
               <span>{cat.shortName}</span>
               <span className="opacity-75 text-[10px]">{categoryCounts[cat.id] || 0}</span>
             </button>
