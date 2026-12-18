@@ -334,9 +334,7 @@ export async function exportPageAsPng(
   fileName: string
 ): Promise<void> {
   const canvas = await renderPageToCanvas(project, page, 300);
-  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
-  if (!blob) throw new Error('Kunde inte skapa PNG-filen.');
-  downloadBlob(blob, fileName);
+  downloadBlob(await canvasToPrintPng(canvas), fileName);
 }
 
 function drawFoldMarks(pdf: jsPDF, centerX: number, pageHeightMm: number): void {
@@ -350,7 +348,8 @@ function drawFoldMarks(pdf: jsPDF, centerX: number, pageHeightMm: number): void 
 
 export async function exportProjectAsPdf(
   project: CardProject,
-  onProgress?: (msg: string) => void
+  onProgress?: (msg: string) => void,
+  foldMarks = true
 ): Promise<void> {
   const { widthMm, heightMm } = getPageDimensionsMm(
     project.paperSize,
@@ -400,7 +399,7 @@ export async function exportProjectAsPdf(
       undefined,
       'FAST'
     );
-    drawFoldMarks(pdf, widthMm, sheetH);
+    if (foldMarks) drawFoldMarks(pdf, widthMm, sheetH);
 
     onProgress?.('Renderar insidor (300 DPI)...');
     const [insideLeftCanvas, insideRightCanvas] = await Promise.all([
@@ -429,7 +428,7 @@ export async function exportProjectAsPdf(
       undefined,
       'FAST'
     );
-    drawFoldMarks(pdf, widthMm, sheetH);
+    if (foldMarks) drawFoldMarks(pdf, widthMm, sheetH);
 
     onProgress?.('Skapar PDF...');
     pdf.save(uniqueDownloadName(`${safeName || 'julkort'}-vikt-utskrift.pdf`));
@@ -712,3 +711,129 @@ export function getPrintPixelSize(
 }
 
 
+
+// ---------------------------------------------------------------------------
+// Folded 4-page cards: 2 print sheets (Ark 1 Utsida = Baksida | Framsida,
+// Ark 2 Insida = Insida vänster | Insida höger) as 300 DPI JPG / PNG.
+// ---------------------------------------------------------------------------
+
+export type FoldedSheet = 'outside' | 'inside';
+
+const SHEET_FILE_NAMES: Record<FoldedSheet, string> = {
+  outside: 'ark1-utsida',
+  inside: 'ark2-insida',
+};
+
+export async function renderFoldedSheet(
+  project: CardProject,
+  sheet: FoldedSheet,
+  foldMarks = true
+): Promise<HTMLCanvasElement> {
+  return sheet === 'outside'
+    ? renderSheetToCanvas(project, 'back', 'front', foldMarks)
+    : renderSheetToCanvas(project, 'insideLeft', 'insideRight', foldMarks);
+}
+
+const CRC_TABLE = (() => {
+  const t = new Uint32Array(256);
+  for (let n = 0; n < 256; n++) {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    t[n] = c >>> 0;
+  }
+  return t;
+})();
+
+function crc32(bytes: Uint8Array): number {
+  let c = 0xffffffff;
+  for (let i = 0; i < bytes.length; i++) c = CRC_TABLE[(c ^ bytes[i]) & 0xff] ^ (c >>> 8);
+  return (c ^ 0xffffffff) >>> 0;
+}
+
+/** Inserts/replaces a pHYs chunk so the PNG carries the given DPI (pixels per metre). */
+export function setPngDpi(buffer: ArrayBuffer, dpi = PRINT_DPI): ArrayBuffer {
+  const src = new Uint8Array(buffer);
+  const view = new DataView(buffer);
+  // signature (8) + IHDR length(4)+type(4)+data(13)+crc(4) = 33
+  if (src.length < 33) return buffer;
+  const ppm = Math.round(dpi / 0.0254);
+  const chunk = new Uint8Array(4 + 4 + 9 + 4);
+  const cv = new DataView(chunk.buffer);
+  cv.setUint32(0, 9);
+  chunk.set([0x70, 0x48, 0x59, 0x73], 4); // 'pHYs'
+  cv.setUint32(8, ppm);
+  cv.setUint32(12, ppm);
+  chunk[16] = 1; // unit: metre
+  cv.setUint32(17, crc32(chunk.subarray(4, 17)));
+
+  // Walk chunks; drop existing pHYs, insert ours right after IHDR.
+  const parts: Uint8Array[] = [src.subarray(0, 8)];
+  let off = 8;
+  let inserted = false;
+  while (off + 8 <= src.length) {
+    const len = view.getUint32(off);
+    const type = String.fromCharCode(src[off + 4], src[off + 5], src[off + 6], src[off + 7]);
+    const end = off + 12 + len;
+    if (end > src.length) break;
+    if (type !== 'pHYs') parts.push(src.subarray(off, end));
+    if (type === 'IHDR' && !inserted) {
+      parts.push(chunk);
+      inserted = true;
+    }
+    off = end;
+  }
+  if (off < src.length) parts.push(src.subarray(off));
+  const total = parts.reduce((s, p) => s + p.length, 0);
+  const out = new Uint8Array(total);
+  let o = 0;
+  for (const p of parts) {
+    out.set(p, o);
+    o += p.length;
+  }
+  return out.buffer;
+}
+
+export async function canvasToPrintPng(canvas: HTMLCanvasElement): Promise<Blob> {
+  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
+  if (!blob) throw new Error('Kunde inte skapa PNG-filen.');
+  return new Blob([setPngDpi(await blob.arrayBuffer(), PRINT_DPI)], { type: 'image/png' });
+}
+
+/** One folded print sheet as 300 DPI JPG (JFIF 300 DPI metadata). */
+export async function exportFoldedSheetAsJpg(
+  project: CardProject,
+  sheet: FoldedSheet,
+  foldMarks = true
+): Promise<void> {
+  const canvas = await renderFoldedSheet(project, sheet, foldMarks);
+  downloadBlob(
+    await canvasToPrintJpeg(canvas),
+    safeProjectName(project) + '-' + SHEET_FILE_NAMES[sheet] + '-300dpi.jpg'
+  );
+}
+
+/** One folded print sheet as 300 DPI PNG (pHYs 300 DPI metadata). */
+export async function exportFoldedSheetAsPng(
+  project: CardProject,
+  sheet: FoldedSheet,
+  foldMarks = true
+): Promise<void> {
+  const canvas = await renderFoldedSheet(project, sheet, foldMarks);
+  downloadBlob(
+    await canvasToPrintPng(canvas),
+    safeProjectName(project) + '-' + SHEET_FILE_NAMES[sheet] + '-300dpi.png'
+  );
+}
+
+/** Both folded print sheets as 2 PNGs (300 DPI). */
+export async function exportFoldedSheetsAsPng(
+  project: CardProject,
+  foldMarks = true,
+  onProgress?: (msg: string) => void
+): Promise<void> {
+  onProgress?.('Renderar Ark 1 – Utsida (Baksida + Framsida) som PNG...');
+  await exportFoldedSheetAsPng(project, 'outside', foldMarks);
+  await delay(600);
+  onProgress?.('Renderar Ark 2 – Insida (Vänster + Höger) som PNG...');
+  await exportFoldedSheetAsPng(project, 'inside', foldMarks);
+}

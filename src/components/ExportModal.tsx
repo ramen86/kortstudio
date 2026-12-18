@@ -18,6 +18,10 @@ import {
 import {
   exportAllPagesAsJpg,
   exportFoldedSheetsAsJpg,
+  exportFoldedSheetAsJpg,
+  exportFoldedSheetsAsPng,
+  exportFoldedSheetAsPng,
+  FoldedSheet,
   exportPageAsJpg,
   exportPageAsPng,
   exportProjectAsPdf,
@@ -70,7 +74,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
     setDoneText('');
     setErrorText('');
     try {
-      await exportProjectAsPdf(project, (msg) => setProgressText(msg));
+      await exportProjectAsPdf(project, (msg) => setProgressText(msg), jpgFoldMarks);
       setDoneText('PDF skapad och nedladdad (300 DPI)!');
     } catch (err) {
       setErrorText(
@@ -150,6 +154,102 @@ export const ExportModal: React.FC<ExportModalProps> = ({
         </div>
 
         <div className="space-y-4 p-5 max-h-[80vh] overflow-y-auto">
+          {project.format === 'folded-4' && (
+            <div className="rounded-xl border-2 border-[#234333] bg-white p-4 shadow-sm">
+              <div className="text-sm font-bold text-[#1E2A23]">
+                Vik-ark för dubbelsidig utskrift (2 sidor: Utsida + Insida)
+              </div>
+              <div className="mt-2 grid grid-cols-2 gap-2 text-[11px]">
+                <div className="rounded-lg border border-[#E2DBD0] bg-[#FAF8F4] p-2">
+                  <div className="font-semibold text-[#234333]">Ark 1 – Utsida</div>
+                  <div className="text-[#5D5850]">Baksida till vänster | Framsida till höger</div>
+                </div>
+                <div className="rounded-lg border border-[#E2DBD0] bg-[#FAF8F4] p-2">
+                  <div className="font-semibold text-[#234333]">Ark 2 – Insida</div>
+                  <div className="text-[#5D5850]">Insida vänster | Insida höger</div>
+                </div>
+              </div>
+              <p className="mt-1.5 text-[10px] text-[#7A756B]">
+                {(() => {
+                  const sh = getPrintPixelSize(project, true);
+                  return (
+                    'Vikt på mitten, full liggande utskriftsbredd: ' +
+                    sh.widthMm + ' × ' + sh.heightMm + ' mm = ' + sh.widthPx + ' × ' + sh.heightPx + ' px (300 DPI).'
+                  );
+                })()}
+              </p>
+
+              <label className="mt-2 flex cursor-pointer items-center gap-2 text-[11px] text-[#4C514D]">
+                <input
+                  type="checkbox"
+                  checked={jpgFoldMarks}
+                  onChange={(e) => setJpgFoldMarks(e.target.checked)}
+                  className="h-3.5 w-3.5 rounded accent-[#234333]"
+                />
+                Vikmarkeringar på vik-arken (PDF, JPG och PNG)
+              </label>
+
+              <button
+                type="button"
+                disabled={busy}
+                onClick={handleExportPdf}
+                className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#234333] px-4 py-2.5 text-xs font-semibold text-white shadow-sm hover:bg-[#1B3528] disabled:opacity-60"
+              >
+                <FileText className="h-4 w-4" />
+                <span>Ladda ner PDF (2 vik-ark: Utsida + Insida)</span>
+              </button>
+
+              {(['jpg', 'png'] as const).map((fmt) => (
+                <div key={fmt} className="mt-2.5">
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() =>
+                      runJpg('Renderar båda vik-arken som ' + fmt.toUpperCase() + ' (300 DPI)...', async () => {
+                        if (fmt === 'jpg') {
+                          await exportFoldedSheetsAsJpg(project, jpgFoldMarks, (m) => setProgressText(m));
+                        } else {
+                          await exportFoldedSheetsAsPng(project, jpgFoldMarks, (m) => setProgressText(m));
+                        }
+                        return 'Båda vik-arken (Utsida + Insida) nedladdade som ' + fmt.toUpperCase() + ' (300 DPI)!';
+                      })
+                    }
+                    className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#8A6A2F] px-4 py-2.5 text-xs font-semibold text-white shadow-sm hover:bg-[#755A27] disabled:opacity-60"
+                  >
+                    <ImageIcon className="h-4 w-4" />
+                    <span>{'Båda vik-arken som ' + fmt.toUpperCase() + ' (Utsida + Insida)'}</span>
+                  </button>
+                  <div className="mt-1.5 grid grid-cols-2 gap-1.5">
+                    {(['outside', 'inside'] as FoldedSheet[]).map((sheet) => (
+                      <button
+                        key={sheet}
+                        type="button"
+                        disabled={busy}
+                        onClick={() =>
+                          runJpg('Renderar ' + (sheet === 'outside' ? 'Ark 1 – Utsida' : 'Ark 2 – Insida') + '...', async () => {
+                            if (fmt === 'jpg') await exportFoldedSheetAsJpg(project, sheet, jpgFoldMarks);
+                            else await exportFoldedSheetAsPng(project, sheet, jpgFoldMarks);
+                            return (sheet === 'outside' ? 'Ark 1 – Utsida' : 'Ark 2 – Insida') + ' nedladdad som ' + fmt.toUpperCase() + ' (300 DPI)!';
+                          })
+                        }
+                        className="rounded-lg border border-[#E2DBD0] bg-[#FAF8F4] px-2 py-1.5 text-[11px] font-medium text-[#2A302C] hover:border-[#8A6A2F]/60 hover:bg-[#F2EDE3] disabled:opacity-50"
+                      >
+                        {(sheet === 'outside' ? 'Ark 1: Utsida (' : 'Ark 2: Insida (') + fmt.toUpperCase() + ')'}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ))}
+
+              <div className="mt-3 flex items-start gap-2 rounded-lg bg-[#F5F1E8] px-3 py-2 text-[11px] text-[#3B423D]">
+                <Printer className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#234333]" />
+                <span>
+                  <strong>Utskriftstips:</strong> Skriv ut Ark 1 (Utsida) på papprets framsida och Ark 2 (Insida) på baksidan (dubbelsidigt, vänd längs kortsidan) i 100 % skala — vik sedan på mitten!
+                </span>
+              </div>
+            </div>
+          )}
+
           {/* Primary PDF card */}
           <div className="rounded-xl border border-[#D8D0C2] bg-white p-4">
             <div className="flex items-start gap-3">
@@ -194,7 +294,11 @@ export const ExportModal: React.FC<ExportModalProps> = ({
                   ) : (
                     <FileText className="h-4 w-4" />
                   )}
-                  <span>Ladda ner utskriftsklar PDF</span>
+                  <span>
+                    {project.format === 'folded-4'
+                      ? 'Ladda ner PDF (2 vik-ark: Utsida + Insida)'
+                      : 'Ladda ner utskriftsklar PDF'}
+                  </span>
                 </button>
               </div>
             </div>
@@ -204,7 +308,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
           <div className="rounded-xl border border-[#E4DDD1] bg-white p-4">
             <div className="flex items-center gap-2 text-xs font-semibold text-[#1E2A23]">
               <ImageIcon className="h-4 w-4 text-[#234333]" />
-              <span>Exportera enskilda sidor som PNG (300 DPI)</span>
+              <span>{project.format === 'folded-4' ? 'Enskilda sidor som PNG (300 DPI)' : 'Exportera enskilda sidor som PNG (300 DPI)'}</span>
             </div>
             <div className="mt-2.5 grid grid-cols-2 gap-2">
               {formatDef.pages.map((page) => (
