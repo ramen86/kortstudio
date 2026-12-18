@@ -391,6 +391,48 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [project.photoSlots, selection, showToast]);
 
+  // Global Delete / Backspace handler for removing the photo from the selected slot
+  React.useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Delete' && e.key !== 'Backspace') return;
+      if (selection.type !== 'slot' || !selection.id) return;
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+
+      const slot = project.photoSlots.find((s) => s.id === selection.id);
+      if (!slot) return;
+
+      e.preventDefault();
+      if (slot.photo?.src) {
+        setProject((prev) => ({
+          ...prev,
+          photoSlots: prev.photoSlots.map((s) =>
+            s.id === slot.id ? { ...s, photo: undefined } : s
+          ),
+        }));
+        showToast('Bild borttagen.');
+      } else {
+        setProject((prev) => ({
+          ...prev,
+          photoSlots: prev.photoSlots.filter((s) => s.id !== slot.id),
+        }));
+        setSelection({ type: null, id: null });
+        showToast('Bildram borttagen.');
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [project.photoSlots, selection, showToast]);
+
   const handleSelect = (sel: SelectionState) => {
     setSelection(sel);
     if (sel.type === 'slot') setInspectorTab('photo');
