@@ -1,3 +1,4 @@
+import { sanitizeFileName } from './export';
 import { CardProject } from '../types/card';
 
 const STORAGE_KEY = 'kortstudio_autosave_v1';
@@ -32,7 +33,7 @@ export function loadProjectFromLocalStorage(): CardProject | null {
   }
 }
 
-export function downloadProjectJson(project: CardProject): void {
+export function downloadProjectJson(project: CardProject, customFileName?: string): void {
   const blob = new Blob([JSON.stringify(project, null, 2)], {
     type: 'application/json',
   });
@@ -43,7 +44,9 @@ export function downloadProjectJson(project: CardProject): void {
     .replace(/[^a-z0-9åäö-]+/gi, '-')
     .replace(/^-+|-+$/g, '');
   a.href = url;
-  a.download = `${safeName || 'kortstudio'}-projekt.json`;
+  a.download = customFileName
+    ? `${sanitizeFileName(customFileName, safeName || 'kortstudio')}.json`
+    : `${safeName || 'kortstudio'}-projekt.json`;
   document.body.appendChild(a);
   a.click();
   a.remove();

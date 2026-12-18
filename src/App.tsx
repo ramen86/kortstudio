@@ -23,6 +23,7 @@ import {
   readProjectJsonFile,
   saveProjectToLocalStorage,
 } from './utils/storage';
+import { defaultExportBaseName } from './utils/export';
 import { Header } from './components/Header';
 import { TemplateGallery } from './components/TemplateGallery';
 import { CardCanvas, SelectionState } from './components/CardCanvas';
@@ -625,7 +626,9 @@ export default function App() {
             setExportOpen(true);
           }}
         onSaveJson={() => {
-          downloadProjectJson(project);
+          const entered = window.prompt('Filnamn för projektfilen (.json):', defaultExportBaseName(project));
+          if (entered === null) return;
+          downloadProjectJson(project, entered);
           showToast('Projektfil (.json) nedladdad!');
         }}
         onLoadJson={handleLoadJson}
@@ -867,8 +870,8 @@ export default function App() {
         onClose={() => setExportOpen(false)}
         project={project}
         activePage={activePage}
-        onSaveJson={() => {
-          downloadProjectJson(project);
+        onSaveJson={(fileName) => {
+          downloadProjectJson(project, fileName);
           showToast('Projektfil (.json) nedladdad!');
         }}
         onLoadJson={handleLoadJson}

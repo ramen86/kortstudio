@@ -24,6 +24,9 @@ import {
   FoldedSheet,
   exportPageAsJpg,
   exportPageAsPng,
+  defaultExportBaseName,
+  sanitizeFileName,
+  ExportNameOptions,
   exportProjectAsPdf,
   getPrintPixelSize,
 } from '../utils/export';
@@ -32,7 +35,7 @@ interface ExportModalProps {
   open: boolean;
   onClose: () => void;
   project: CardProject;
-  onSaveJson: () => void;
+  onSaveJson: (fileName?: string) => void;
   onLoadJson: (file: File) => void;
   activePage?: PageKey;
 }
@@ -51,9 +54,14 @@ export const ExportModal: React.FC<ExportModalProps> = ({
   const [doneText, setDoneText] = React.useState<string>('');
   const [errorText, setErrorText] = React.useState<string>('');
   const fileInputRef = React.useRef<HTMLInputElement>(null);
+  const defaultName = defaultExportBaseName(project);
+  const [fileName, setFileName] = React.useState(defaultName);
+  const [nameEdited, setNameEdited] = React.useState(false);
 
   React.useEffect(() => {
     if (open) {
+      setFileName(defaultExportBaseName(project));
+      setNameEdited(false);
       setDoneText('');
       setErrorText('');
       setProgressText('');
@@ -61,6 +69,18 @@ export const ExportModal: React.FC<ExportModalProps> = ({
   }, [open]);
 
   if (!open) return null;
+
+  const nameOpts: ExportNameOptions = { customFileName: fileName, custom: nameEdited };
+  const cleanName = nameEdited ? sanitizeFileName(fileName, defaultName) : defaultName;
+  const multiPage = project.format !== 'single';
+  const previewNames = nameEdited
+    ? [
+        cleanName + '.pdf',
+        project.format === 'folded-4' ? cleanName + '-ark1-utsida.jpg' : multiPage ? cleanName + '-framsida.jpg' : cleanName + '.jpg',
+        project.format === 'folded-4' ? cleanName + '-ark2-insida.png' : multiPage ? cleanName + '-baksida.png' : cleanName + '.png',
+        cleanName + '.json',
+      ]
+    : [cleanName + '-utskrift-….pdf', cleanName + '-framsida-300dpi-….jpg'];
 
   const formatDef = getFormatDefinition(project.format);
   const dims = getPageDimensionsMm(
@@ -74,7 +94,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
     setDoneText('');
     setErrorText('');
     try {
-      await exportProjectAsPdf(project, (msg) => setProgressText(msg), jpgFoldMarks);
+      await exportProjectAsPdf(project, (msg) => setProgressText(msg), jpgFoldMarks, nameOpts);
       setDoneText('PDF skapad och nedladdad (300 DPI)!');
     } catch (err) {
       setErrorText(
@@ -99,7 +119,8 @@ export const ExportModal: React.FC<ExportModalProps> = ({
       await exportPageAsPng(
         project,
         page,
-        `${safeName || 'kort'}-${page}.png`
+        `${safeName || 'kort'}-${page}.png`,
+        nameOpts
       );
       setDoneText(`${PAGE_LABELS[page].label} nedladdad som PNG!`);
     } catch (err) {
@@ -154,6 +175,36 @@ export const ExportModal: React.FC<ExportModalProps> = ({
         </div>
 
         <div className="space-y-4 p-5 max-h-[80vh] overflow-y-auto max-lg:max-h-none max-lg:min-h-0 max-lg:flex-1 max-lg:p-3">
+          {/* File name */}
+          <div className="rounded-xl border border-[#D8D0C2] bg-white p-4">
+            <label htmlFor="ks-export-filename" className="block text-xs font-semibold text-[#1E2A23]">
+              Filnamn
+            </label>
+            <input
+              id="ks-export-filename"
+              type="text"
+              value={fileName}
+              onChange={(e) => {
+                setFileName(e.target.value);
+                setNameEdited(true);
+              }}
+              onFocus={(e) => e.target.select()}
+              placeholder={defaultName}
+              autoComplete="off"
+              spellCheck={false}
+              className="mt-1.5 w-full rounded-lg border border-[#DDD6C9] bg-[#FAF8F4] px-3 py-2 text-sm text-[#1E2A23] outline-none focus:border-[#234333] focus:ring-2 focus:ring-[#234333]/15"
+            />
+            <p className="mt-1.5 text-[11px] text-[#6E6960]" data-testid="filename-preview">
+              Sparas som:{' '}
+              {previewNames.map((n, i) => (
+                <span key={n}>
+                  {i > 0 && ', '}
+                  <span className="font-mono text-[#234333]">{n}</span>
+                </span>
+              ))}
+              {!nameEdited && ' (ändra namnet ovan för att välja eget filnamn)'}
+            </p>
+          </div>
           {project.format === 'folded-4' && (
             <div className="rounded-xl border-2 border-[#234333] bg-white p-4 shadow-sm">
               <div className="text-sm font-bold text-[#1E2A23]">
@@ -207,9 +258,9 @@ export const ExportModal: React.FC<ExportModalProps> = ({
                     onClick={() =>
                       runJpg('Renderar båda vik-arken som ' + fmt.toUpperCase() + ' (300 DPI)...', async () => {
                         if (fmt === 'jpg') {
-                          await exportFoldedSheetsAsJpg(project, jpgFoldMarks, (m) => setProgressText(m));
+                          await exportFoldedSheetsAsJpg(project, jpgFoldMarks, (m) => setProgressText(m), nameOpts);
                         } else {
-                          await exportFoldedSheetsAsPng(project, jpgFoldMarks, (m) => setProgressText(m));
+                          await exportFoldedSheetsAsPng(project, jpgFoldMarks, (m) => setProgressText(m), nameOpts);
                         }
                         return 'Båda vik-arken (Utsida + Insida) nedladdade som ' + fmt.toUpperCase() + ' (300 DPI)!';
                       })
@@ -227,8 +278,8 @@ export const ExportModal: React.FC<ExportModalProps> = ({
                         disabled={busy}
                         onClick={() =>
                           runJpg('Renderar ' + (sheet === 'outside' ? 'Ark 1 – Utsida' : 'Ark 2 – Insida') + '...', async () => {
-                            if (fmt === 'jpg') await exportFoldedSheetAsJpg(project, sheet, jpgFoldMarks);
-                            else await exportFoldedSheetAsPng(project, sheet, jpgFoldMarks);
+                            if (fmt === 'jpg') await exportFoldedSheetAsJpg(project, sheet, jpgFoldMarks, nameOpts);
+                            else await exportFoldedSheetAsPng(project, sheet, jpgFoldMarks, nameOpts);
                             return (sheet === 'outside' ? 'Ark 1 – Utsida' : 'Ark 2 – Insida') + ' nedladdad som ' + fmt.toUpperCase() + ' (300 DPI)!';
                           })
                         }
@@ -360,7 +411,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
                     disabled={busy}
                     onClick={() =>
                       runJpg('Renderar ' + PAGE_LABELS[jpgPage].label.toLowerCase() + ' som JPG (300 DPI)...', async () => {
-                        await exportPageAsJpg(project, jpgPage);
+                        await exportPageAsJpg(project, jpgPage, nameOpts);
                         return PAGE_LABELS[jpgPage].label + ' nedladdad som JPG (300 DPI)!';
                       })
                     }
@@ -377,7 +428,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
                         disabled={busy}
                         onClick={() =>
                           runJpg('Renderar utskriftsark som JPG (300 DPI)...', async () => {
-                            await exportFoldedSheetsAsJpg(project, jpgFoldMarks, (m) => setProgressText(m));
+                            await exportFoldedSheetsAsJpg(project, jpgFoldMarks, (m) => setProgressText(m), nameOpts);
                             return '2 utskriftsark nedladdade som JPG (300 DPI): Utsida & Insida!';
                           })
                         }
@@ -391,7 +442,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
                         disabled={busy}
                         onClick={() =>
                           runJpg('Renderar alla sidor som JPG (300 DPI)...', async () => {
-                            const n = await exportAllPagesAsJpg(project, (m) => setProgressText(m));
+                            const n = await exportAllPagesAsJpg(project, (m) => setProgressText(m), nameOpts);
                             return 'Alla ' + n + ' sidor nedladdade separat som JPG (300 DPI)!';
                           })
                         }
@@ -407,7 +458,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
                       disabled={busy}
                       onClick={() =>
                         runJpg('Renderar alla sidor som JPG (300 DPI)...', async () => {
-                          const n = await exportAllPagesAsJpg(project, (m) => setProgressText(m));
+                          const n = await exportAllPagesAsJpg(project, (m) => setProgressText(m), nameOpts);
                           return n === 1
                             ? 'Framsidan nedladdad som JPG (300 DPI)!'
                             : 'Alla ' + n + ' sidor nedladdade som JPG (300 DPI)!';
@@ -455,7 +506,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
             <div className="mt-2.5 flex gap-2">
               <button
                 type="button"
-                onClick={onSaveJson}
+                onClick={() => onSaveJson(nameEdited ? cleanName : undefined)}
                 className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg border border-[#DDD6C9] bg-[#FAF8F4] px-3 py-2 text-xs font-medium text-[#2A302C] hover:bg-[#EFEAE0]"
               >
                 <Save className="h-3.5 w-3.5" />

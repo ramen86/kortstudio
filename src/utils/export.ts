@@ -347,9 +347,15 @@ export async function renderPageToCanvas(
 export async function exportPageAsPng(
   project: CardProject,
   page: PageKey,
-  fileName: string
+  fileName: string,
+  opts?: ExportNameOptions
 ): Promise<void> {
   const canvas = await renderPageToCanvas(project, page, 300);
+  if (opts?.custom) {
+    const n = resolveName(project, opts);
+    const multi = project.format !== 'single';
+    fileName = n.base + (multi ? '-' + PAGE_FILE_NAMES[page] : '') + '.png';
+  }
   downloadBlob(await canvasToPrintPng(canvas), fileName);
 }
 
@@ -365,8 +371,10 @@ function drawFoldMarks(pdf: jsPDF, centerX: number, pageHeightMm: number): void 
 export async function exportProjectAsPdf(
   project: CardProject,
   onProgress?: (msg: string) => void,
-  foldMarks = true
+  foldMarks = true,
+  opts?: ExportNameOptions
 ): Promise<void> {
+  const nameOpts = resolveName(project, opts);
   const { widthMm, heightMm } = getPageDimensionsMm(
     project.paperSize,
     project.customWidthMm,
@@ -447,7 +455,7 @@ export async function exportProjectAsPdf(
     if (foldMarks) drawFoldMarks(pdf, widthMm, sheetH);
 
     onProgress?.('Skapar PDF...');
-    pdf.save(uniqueDownloadName(`${safeName || 'julkort'}-vikt-utskrift.pdf`));
+    pdf.save(buildName({ ...nameOpts, base: nameOpts.custom ? nameOpts.base : safeName || 'julkort' }, '', 'pdf', '-vikt-utskrift'));
     return;
   }
 
@@ -489,7 +497,7 @@ export async function exportProjectAsPdf(
   }
 
   onProgress?.('Skapar PDF...');
-  pdf.save(uniqueDownloadName(`${safeName || 'kort'}-utskrift.pdf`));
+  pdf.save(buildName({ ...nameOpts, base: nameOpts.custom ? nameOpts.base : safeName || 'kort' }, '', 'pdf', '-utskrift'));
 }
 
 // ---------------------------------------------------------------------------
@@ -581,6 +589,53 @@ export async function canvasToPrintJpeg(canvas: HTMLCanvasElement): Promise<Blob
  * Otherwise a repeated export reuses the previous name and the browser/OS may keep,
  * re-open or preview the earlier file, which looks like "the same image as before".
  */
+
+// ---------------------------------------------------------------------------
+// Custom file names
+// ---------------------------------------------------------------------------
+
+export interface ExportNameOptions {
+  /** Raw text from the "Filnamn" input. */
+  customFileName?: string;
+  /** True when the user edited the file name; then no timestamp is appended. */
+  custom?: boolean;
+}
+
+/** Cleans a user-typed file name: removes illegal characters and extensions, keeps åäö. */
+export function sanitizeFileName(input: string | undefined, fallback = 'kort'): string {
+  let s = (input ?? '').normalize('NFC');
+  s = s.replace(/\.(pdf|jpe?g|png|json)\s*$/i, '');
+  s = s.replace(/[\\/:*?"<>|\u0000-\u001f\u007f]/g, '');
+  s = s.replace(/\s+/g, ' ').trim();
+  s = s.replace(/^[.\s]+|[.\s]+$/g, '');
+  if (s.length > 120) s = s.slice(0, 120).trim();
+  return s || fallback;
+}
+
+/** Sensible default file name shown in the "Filnamn" input. */
+export function defaultExportBaseName(project: CardProject): string {
+  return safeProjectName(project);
+}
+
+interface ResolvedName {
+  base: string;
+  custom: boolean;
+}
+
+function resolveName(project: CardProject, opts?: ExportNameOptions): ResolvedName {
+  const custom = Boolean(opts?.custom);
+  return {
+    base: custom ? sanitizeFileName(opts?.customFileName, defaultExportBaseName(project)) : safeProjectName(project),
+    custom,
+  };
+}
+
+/** Builds the download name. suffix e.g. "-framsida"; legacySuffix is used when no custom name was typed. */
+function buildName(n: ResolvedName, suffix: string, ext: string, legacySuffix = suffix + '-300dpi'): string {
+  const name = n.custom ? n.base + suffix + '.' + ext : n.base + legacySuffix + '.' + ext;
+  return n.custom ? name : uniqueDownloadName(name);
+}
+
 let downloadCounter = 0;
 export function uniqueDownloadName(fileName: string): string {
   const d = new Date();
@@ -595,7 +650,6 @@ export function uniqueDownloadName(fileName: string): string {
 }
 
 function downloadBlob(blob: Blob, fileName: string): void {
-  fileName = uniqueDownloadName(fileName);
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
@@ -666,16 +720,25 @@ export async function renderSheetToCanvas(
   return sheet;
 }
 
-export async function exportPageAsJpg(project: CardProject, page: PageKey): Promise<void> {
+export async function exportPageAsJpg(
+  project: CardProject,
+  page: PageKey,
+  opts?: ExportNameOptions,
+  forceSuffix = false
+): Promise<void> {
   const canvas = await renderPageToCanvas(project, page, PRINT_DPI);
   const blob = await canvasToPrintJpeg(canvas);
-  downloadBlob(blob, safeProjectName(project) + '-' + PAGE_FILE_NAMES[page] + '-300dpi.jpg');
+  const n = resolveName(project, opts);
+  // Single-page cards: plain <namn>.jpg; multi-page cards keep the page name so files never overwrite.
+  const suffix = n.custom && project.format === 'single' && !forceSuffix ? '' : '-' + PAGE_FILE_NAMES[page];
+  downloadBlob(blob, buildName(n, suffix, 'jpg', '-' + PAGE_FILE_NAMES[page] + '-300dpi'));
 }
 
 /** All pages separately as JPG, one download per page with a small delay between. */
 export async function exportAllPagesAsJpg(
   project: CardProject,
-  onProgress?: (msg: string) => void
+  onProgress?: (msg: string) => void,
+  opts?: ExportNameOptions
 ): Promise<number> {
   const pages: PageKey[] =
     project.format === 'folded-4'
@@ -685,7 +748,7 @@ export async function exportAllPagesAsJpg(
       : ['front'];
   for (let i = 0; i < pages.length; i++) {
     onProgress?.('Renderar ' + PAGE_FILE_NAMES[pages[i]] + ' som JPG (300 DPI)...');
-    await exportPageAsJpg(project, pages[i]);
+    await exportPageAsJpg(project, pages[i], opts, pages.length > 1);
     if (i < pages.length - 1) await delay(450);
   }
   return pages.length;
@@ -695,16 +758,17 @@ export async function exportAllPagesAsJpg(
 export async function exportFoldedSheetsAsJpg(
   project: CardProject,
   foldMarks = true,
-  onProgress?: (msg: string) => void
+  onProgress?: (msg: string) => void,
+  opts?: ExportNameOptions
 ): Promise<void> {
-  const name = safeProjectName(project);
+  const n = resolveName(project, opts);
   onProgress?.('Renderar utsidan (Baksida + Framsida) som JPG...');
   const outside = await renderSheetToCanvas(project, 'back', 'front', foldMarks);
-  downloadBlob(await canvasToPrintJpeg(outside), name + '-ark1-utsida-300dpi.jpg');
+  downloadBlob(await canvasToPrintJpeg(outside), buildName(n, '-ark1-utsida', 'jpg'));
   await delay(450);
   onProgress?.('Renderar insidan (Vänster + Höger) som JPG...');
   const inside = await renderSheetToCanvas(project, 'insideLeft', 'insideRight', foldMarks);
-  downloadBlob(await canvasToPrintJpeg(inside), name + '-ark2-insida-300dpi.jpg');
+  downloadBlob(await canvasToPrintJpeg(inside), buildName(n, '-ark2-insida', 'jpg'));
 }
 
 /** Pixel dimensions at 300 DPI for UI display. */
@@ -819,12 +883,13 @@ export async function canvasToPrintPng(canvas: HTMLCanvasElement): Promise<Blob>
 export async function exportFoldedSheetAsJpg(
   project: CardProject,
   sheet: FoldedSheet,
-  foldMarks = true
+  foldMarks = true,
+  opts?: ExportNameOptions
 ): Promise<void> {
   const canvas = await renderFoldedSheet(project, sheet, foldMarks);
   downloadBlob(
     await canvasToPrintJpeg(canvas),
-    safeProjectName(project) + '-' + SHEET_FILE_NAMES[sheet] + '-300dpi.jpg'
+    buildName(resolveName(project, opts), '-' + SHEET_FILE_NAMES[sheet], 'jpg')
   );
 }
 
@@ -832,12 +897,13 @@ export async function exportFoldedSheetAsJpg(
 export async function exportFoldedSheetAsPng(
   project: CardProject,
   sheet: FoldedSheet,
-  foldMarks = true
+  foldMarks = true,
+  opts?: ExportNameOptions
 ): Promise<void> {
   const canvas = await renderFoldedSheet(project, sheet, foldMarks);
   downloadBlob(
     await canvasToPrintPng(canvas),
-    safeProjectName(project) + '-' + SHEET_FILE_NAMES[sheet] + '-300dpi.png'
+    buildName(resolveName(project, opts), '-' + SHEET_FILE_NAMES[sheet], 'png')
   );
 }
 
@@ -845,11 +911,12 @@ export async function exportFoldedSheetAsPng(
 export async function exportFoldedSheetsAsPng(
   project: CardProject,
   foldMarks = true,
-  onProgress?: (msg: string) => void
+  onProgress?: (msg: string) => void,
+  opts?: ExportNameOptions
 ): Promise<void> {
   onProgress?.('Renderar Ark 1 – Utsida (Baksida + Framsida) som PNG...');
-  await exportFoldedSheetAsPng(project, 'outside', foldMarks);
+  await exportFoldedSheetAsPng(project, 'outside', foldMarks, opts);
   await delay(600);
   onProgress?.('Renderar Ark 2 – Insida (Vänster + Höger) som PNG...');
-  await exportFoldedSheetAsPng(project, 'inside', foldMarks);
+  await exportFoldedSheetAsPng(project, 'inside', foldMarks, opts);
 }
