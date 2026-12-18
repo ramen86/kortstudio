@@ -63,6 +63,8 @@ export interface PhotoSlot {
   h: number; // % of page height (5 - 100)
   borderColor?: string;
   borderWidth?: number; // px at 560px reference width
+  /** Decorative frame style (default 'classic'). */
+  frameStyle?: 'classic' | 'gold' | 'passepartout' | 'polaroid' | 'minimal' | 'filigree';
   photo?: PhotoData;
   /** Feather the photo edges so it blends into the background (no frame). */
   fadeEdge?: boolean;

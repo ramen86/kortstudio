@@ -11,6 +11,7 @@ import { resolveFontFamily } from '../data/fonts';
 import { computePhotoSizePct, getSlotFitMode } from './photoFit';
 import { companionDataUrl, getPageBackground } from './pageDesign';
 import { drawFadeMask, getFadeStrength } from './photoFade';
+import { drawFrameOnCanvas, getFrameStyle, frameThickness } from './frames';
 
 const REFERENCE_PAGE_WIDTH_PX = 560;
 
@@ -278,15 +279,30 @@ export async function renderPageToCanvas(
       }
     }
 
-    // Slot border (only draw border if photo exists or slot explicitly has borderWidth > 0)
-    const bw = (slot.borderWidth ?? 0) * scale;
-    if (bw > 0 && slot.photo?.src && !fade) {
-      ctx.save();
-      traceSlotPath(ctx, slot.shape, sx, sy, sw, sh);
-      ctx.strokeStyle = slot.borderColor || project.palette.accent || '#C49A45';
-      ctx.lineWidth = bw;
-      ctx.stroke();
-      ctx.restore();
+    // Slot frame: same vector markup as the live preview (SlotFrame), rasterized at export resolution.
+    if (slot.photo?.src && !fade) {
+      const fStyle = getFrameStyle(slot);
+      const geom = {
+        w: sw,
+        h: sh,
+        unit: scale,
+        shape: slot.shape,
+        color: slot.borderColor || project.palette.accent || '#C49A45',
+        borderWidth: slot.borderWidth ?? 0,
+        style: fStyle,
+      };
+      if (frameThickness(geom) > 0) {
+        // soft elevation shadow behind the frame (matches preview box-shadow approximately)
+        ctx.save();
+        traceSlotPath(ctx, slot.shape, sx, sy, sw, sh);
+        ctx.shadowColor = fStyle === 'gold' ? 'rgba(90,61,12,0.28)' : 'rgba(35,30,22,0.20)';
+        ctx.shadowBlur = (fStyle === 'polaroid' ? 14 : 6) * scale;
+        ctx.shadowOffsetY = (fStyle === 'polaroid' ? 5 : 1.5) * scale;
+        ctx.fillStyle = 'rgba(0,0,0,0.01)';
+        ctx.fill();
+        ctx.restore();
+        await drawFrameOnCanvas(ctx, geom, sx, sy);
+      }
     }
   }
 

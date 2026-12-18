@@ -30,6 +30,7 @@ import { CARD_FONTS } from '../data/fonts';
 import { SelectionState } from './CardCanvas';
 import { SlotShapePicker } from './SlotShapePicker';
 import { PlacementControls, PlacementMode } from './PlacementControls';
+import { FRAME_STYLES, getFrameStyle } from '../utils/frames';
 
 export type InspectorTab = 'format' | 'photo' | 'text';
 
@@ -765,6 +766,33 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                   <span className="block text-[11px] font-semibold uppercase tracking-wider text-[#7A756B]">
                     Ram &amp; Storlek
                   </span>
+
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {FRAME_STYLES.map((f) => {
+                      const active = getFrameStyle(selectedSlot) === f.id;
+                      return (
+                        <button
+                          key={f.id}
+                          type="button"
+                          onClick={() =>
+                            onUpdateSlot(selectedSlot.id, (sl) => ({
+                              ...sl,
+                              frameStyle: f.id,
+                              borderWidth: (sl.borderWidth ?? 0) > 0 ? sl.borderWidth : 2,
+                            }))
+                          }
+                          className={
+                            'min-h-[40px] rounded-lg border px-1 py-1.5 text-[11px] font-medium transition-colors ' +
+                            (active
+                              ? 'border-[#234333] bg-[#234333] text-white'
+                              : 'border-[#E2DBD0] bg-[#FAF8F4] text-[#3C423E] hover:bg-[#F2EDE3]')
+                          }
+                        >
+                          {f.label}
+                        </button>
+                      );
+                    })}
+                  </div>
 
                   <div>
                     <div className="flex justify-between text-[11px] text-[#5D5850]">

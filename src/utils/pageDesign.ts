@@ -43,13 +43,25 @@ export function companionSvg(page: PageKey, palette: TemplatePalette): string {
   const H = 1414;
   const parts: string[] = [];
 
-  parts.push('<rect x="45" y="45" width="910" height="1324" fill="none" stroke="' + accent + '" stroke-width="2.2" opacity="0.5"/>');
-  parts.push('<rect x="57" y="57" width="886" height="1300" fill="none" stroke="' + accent + '" stroke-width="1" opacity="0.25"/>');
+  // Metallic sheen for the outer stationery frame (top-lit foil).
+  parts.push(
+    '<defs><linearGradient id="ksOuterFoil" x1="0" y1="0" x2="0.6" y2="1">' +
+      '<stop offset="0" stop-color="' + accent + '" stop-opacity="0.95"/>' +
+      '<stop offset="0.35" stop-color="#ffffff" stop-opacity="0.55"/>' +
+      '<stop offset="0.55" stop-color="' + accent + '" stop-opacity="0.9"/>' +
+      '<stop offset="1" stop-color="' + accent + '" stop-opacity="0.7"/>' +
+      '</linearGradient></defs>'
+  );
+  parts.push('<rect x="40" y="40" width="920" height="1334" fill="none" stroke="' + accent + '" stroke-width="0.8" opacity="0.35"/>');
+  parts.push('<rect x="45" y="45" width="910" height="1324" fill="none" stroke="url(#ksOuterFoil)" stroke-width="2.6" opacity="0.8"/>');
+  parts.push('<rect x="46.6" y="46.6" width="906.8" height="1320.8" fill="none" stroke="#ffffff" stroke-width="0.6" opacity="0.35"/>');
+  parts.push('<rect x="54" y="54" width="892" height="1306" fill="none" stroke="' + accent + '" stroke-width="0.9" opacity="0.45"/>');
+  parts.push('<rect x="58" y="58" width="884" height="1298" fill="none" stroke="' + accent + '" stroke-width="0.5" opacity="0.25"/>');
 
   const corner = (cx: number, cy: number, sx: number, sy: number, mirror: boolean) => {
     const flip = mirror ? -1 : 1;
     return (
-      '<g transform="translate(' + cx + ' ' + cy + ') scale(' + sx * flip + ' ' + sy + ')" fill="none" stroke="' + accent + '" stroke-width="2" opacity="0.7">' +
+      '<g transform="translate(' + cx + ' ' + cy + ') scale(' + sx * flip + ' ' + sy + ')" fill="none" stroke="' + accent + '" stroke-width="1.8" stroke-linecap="round" opacity="0.8">' +
       '<path d="M0 70 C 0 25 25 0 70 0"/>' +
       '<path d="M14 78 C 14 40 40 14 78 14" opacity="0.6"/>' +
       '<path d="M26 40 C 34 26 46 22 58 26 C 50 38 38 44 26 40 Z" fill="' + primary + '" stroke="none" opacity="0.45"/>' +

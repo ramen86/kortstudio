@@ -17,17 +17,20 @@ import {
 } from '../utils/photoFit';
 import { companionDataUrl, getPageBackground } from '../utils/pageDesign';
 import { fadeMaskStyle } from '../utils/photoFade';
+import { SlotFrame } from './SlotFrame';
+import { frameShadowCss, getFrameStyle } from '../utils/frames';
 
 const REFERENCE_PAGE_WIDTH_PX = 560;
 
-export function getShapeBorderRadius(shape: SlotShape): string {
+export function getShapeBorderRadius(shape: SlotShape, minSidePx?: number): string {
   switch (shape) {
     case 'circle':
       return '50%';
     case 'arch':
       return '50% 50% 0 0 / 45% 45% 0 0';
     case 'rounded':
-      return '10px';
+      // Same as canvas export / vector frame: 6% of the slot's shorter side.
+      return minSidePx ? `${Math.round(minSidePx * 0.06 * 100) / 100}px` : '6%';
     case 'rect':
     default:
       return '0px';
@@ -344,8 +347,7 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
           const isSelected =
             selection.type === 'slot' && selection.id === slot.id;
           const isDragOver = dragOverSlotId === slot.id;
-          const borderRadius = getShapeBorderRadius(slot.shape);
-          const bw = (slot.borderWidth ?? 0) * scale;
+          const borderRadius = getShapeBorderRadius(slot.shape, Math.min((slot.w / 100) * cardWidthPx, (slot.h / 100) * (cardWidthPx / aspectRatio)));
 
           return (
             <div
@@ -388,18 +390,22 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
                 style={{
                   touchAction: 'none',
                   borderRadius,
-                  border:
-                    bw > 0 && !fade
-                      ? `${bw}px solid ${slot.borderColor || project.palette.accent || '#C49A45'}`
-                      : undefined,
                   ...(fade
                     ? { borderRadius: 0, ...fadeMaskStyle(slot, (slot.w / slot.h) * (dims.widthMm / dims.heightMm)) }
                     : {}),
-                  boxShadow: isDragOver
-                    ? '0 0 0 3px #234333'
-                    : isSelected
-                    ? '0 0 0 2px #234333, 0 0 0 4px rgba(255,255,255,0.85)'
-                    : undefined,
+                  boxShadow:
+                    [
+                      isDragOver
+                        ? '0 0 0 3px #234333'
+                        : isSelected
+                        ? '0 0 0 2px #234333, 0 0 0 4px rgba(255,255,255,0.85)'
+                        : undefined,
+                      !fade && slot.photo
+                        ? frameShadowCss(getFrameStyle(slot), scale, (slot.borderWidth ?? 0) > 0 || ['polaroid', 'passepartout'].includes(getFrameStyle(slot)))
+                        : undefined,
+                    ]
+                      .filter(Boolean)
+                      .join(', ') || undefined,
                 }}
               >
                 {slot.photo ? (
@@ -436,6 +442,16 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
                   </div>
                 )}
               </div>
+
+              {!fade && (
+                <SlotFrame
+                  slot={slot}
+                  slotWpx={(slot.w / 100) * cardWidthPx}
+                  slotHpx={(slot.h / 100) * (cardWidthPx / aspectRatio)}
+                  unit={scale}
+                  accent={project.palette.accent}
+                />
+              )}
 
               {/* Selected slot controls: move handle, upload button, resize handle */}
               {isSelected && (
@@ -685,8 +701,7 @@ export const CardPagePreview: React.FC<{
 
 
       {slots.map((slot) => {
-        const borderRadius = getShapeBorderRadius(slot.shape);
-        const bw = (slot.borderWidth ?? 0) * scale;
+        const borderRadius = getShapeBorderRadius(slot.shape, Math.min((slot.w / 100) * widthPx, (slot.h / 100) * (widthPx / (dims.widthMm / dims.heightMm))));
         return (
           <div
             key={slot.id}
@@ -697,9 +712,9 @@ export const CardPagePreview: React.FC<{
               width: `${slot.w}%`,
               height: `${slot.h}%`,
               borderRadius,
-              border:
-                bw > 0 && slot.photo && !slot.fadeEdge
-                  ? `${bw}px solid ${slot.borderColor || project.palette.accent || '#C49A45'}`
+              boxShadow:
+                slot.photo && !slot.fadeEdge
+                  ? frameShadowCss(getFrameStyle(slot), scale, (slot.borderWidth ?? 0) > 0 || ['polaroid', 'passepartout'].includes(getFrameStyle(slot)))
                   : undefined,
               ...(slot.fadeEdge && slot.photo
                 ? { borderRadius: 0, ...fadeMaskStyle(slot, (slot.w / slot.h) * (dims.widthMm / dims.heightMm)) }
@@ -715,6 +730,15 @@ export const CardPagePreview: React.FC<{
               >
                 {slot.label}
               </div>
+            )}
+            {slot.photo && !slot.fadeEdge && (
+              <SlotFrame
+                slot={slot}
+                slotWpx={(slot.w / 100) * widthPx}
+                slotHpx={(slot.h / 100) * (widthPx / (dims.widthMm / dims.heightMm))}
+                unit={scale}
+                accent={project.palette.accent}
+              />
             )}
           </div>
         );
