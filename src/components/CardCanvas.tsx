@@ -199,14 +199,31 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
     const startY = e.clientY;
     const origW = slot.w;
     const origH = slot.h;
+    const origX = slot.x;
+    const origY = slot.y;
+    // Keep the slot centre fixed while resizing from the corner.
+    const cx = origX + origW / 2;
+    const cy = origY + origH / 2;
+    const minW = 12;
+    const minH = 10;
+    const round1 = (v: number) => Number(v.toFixed(1));
 
     const onMove = (ev: PointerEvent) => {
-      const dxPct = ((ev.clientX - startX) / cardRect.width) * 100;
-      const dyPct = ((ev.clientY - startY) / cardRect.height) * 100;
+      // Bottom-right handle: moving right/down enlarges.
+      const signedDx = ((ev.clientX - startX) / cardRect.width) * 100;
+      const signedDy = ((ev.clientY - startY) / cardRect.height) * 100;
+      const rawW = origW + 2 * signedDx;
+      const rawH = origH + 2 * signedDy;
+      const maxW = Math.max(minW, Math.min(100, 2 * cx, 2 * (100 - cx)));
+      const maxH = Math.max(minH, Math.min(100, 2 * cy, 2 * (100 - cy)));
+      const newW = Math.max(minW, Math.min(maxW, rawW));
+      const newH = Math.max(minH, Math.min(maxH, rawH));
       onUpdateSlot(slot.id, (s) => ({
         ...s,
-        w: Math.max(12, Math.min(100 - s.x, Number((origW + dxPct).toFixed(1)))),
-        h: Math.max(10, Math.min(100 - s.y, Number((origH + dyPct).toFixed(1)))),
+        x: round1(cx - newW / 2),
+        y: round1(cy - newH / 2),
+        w: round1(newW),
+        h: round1(newH),
       }));
     };
 
@@ -467,7 +484,7 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
                   <div
                     onPointerDown={(e) => startSlotResize(e, slot)}
                     style={{ touchAction: 'none' }}
-                    className="absolute -bottom-2 -right-2 z-20 h-4 w-4 max-lg:h-7 max-lg:w-7 cursor-nwse-resize rounded-sm border-2 border-white bg-[#234333] shadow-md"
+                    className="absolute bottom-0 right-0 z-20 h-4 w-4 max-lg:h-7 max-lg:w-7 cursor-nwse-resize rounded-sm border-2 border-white bg-[#234333] shadow-md"
                     title="Ändra storlek på fotoram"
                   />
                 </>

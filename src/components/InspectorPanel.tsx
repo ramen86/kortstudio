@@ -835,11 +835,12 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                         value={Math.round(selectedSlot.w)}
                         onChange={(e) => {
                           const w = Number(e.target.value);
-                          onUpdateSlot(selectedSlot.id, (s) => ({
-                            ...s,
-                            w,
-                            x: Math.min(s.x, 100 - w),
-                          }));
+                          // Keep the centre fixed (clamped to the card edges).
+                          onUpdateSlot(selectedSlot.id, (s) => {
+                            const cx = s.x + s.w / 2;
+                            const x = Math.max(0, Math.min(100 - w, cx - w / 2));
+                            return { ...s, w, x: Number(x.toFixed(1)) };
+                          });
                         }}
                         className="w-full"
                       />
@@ -856,11 +857,12 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                         value={Math.round(selectedSlot.h)}
                         onChange={(e) => {
                           const h = Number(e.target.value);
-                          onUpdateSlot(selectedSlot.id, (s) => ({
-                            ...s,
-                            h,
-                            y: Math.min(s.y, 100 - h),
-                          }));
+                          // Keep the centre fixed (clamped to the card edges).
+                          onUpdateSlot(selectedSlot.id, (s) => {
+                            const cy = s.y + s.h / 2;
+                            const y = Math.max(0, Math.min(100 - h, cy - h / 2));
+                            return { ...s, h, y: Number(y.toFixed(1)) };
+                          });
                         }}
                         className="w-full"
                       />
