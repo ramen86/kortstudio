@@ -1,32 +1,58 @@
 import React from 'react';
 import { Check, FilePlus2, Layers, Search, Sparkles } from 'lucide-react';
-import { CardTemplate, CategoryId } from '../types/card';
-import { getCategoryById } from '../data/categories';
+import { CardFormat, CardTemplate, CategoryId, PageKey } from '../types/card';
+import { CARD_CATEGORIES, getCategoryById } from '../data/categories';
 import { createBlankTemplate } from '../data/fallbackTemplates';
+import { FormatSwitcher } from './FormatSwitcher';
+import { LayoutSwitcher } from './LayoutSwitcher';
+import { LayoutVariantId } from '../data/layouts';
 
 interface TemplateGalleryProps {
   templates: CardTemplate[];
   activeCategory: CategoryId;
+  onSelectCategory: (cat: CategoryId) => void;
   activeTemplateId: string;
   keepContentOnSwitch: boolean;
   onToggleKeepContent: (keep: boolean) => void;
   onSelectTemplate: (template: CardTemplate) => void;
   loading: boolean;
+  format: CardFormat;
+  onChangeFormat: (format: CardFormat) => void;
+  activePage: PageKey;
+  currentLayout?: string;
+  onApplyLayout: (variant: Exclude<LayoutVariantId, 'template'>) => void;
+  onRestoreLayout: () => void;
 }
 
 export const TemplateGallery: React.FC<TemplateGalleryProps> = ({
   templates,
   activeCategory,
+  onSelectCategory,
   activeTemplateId,
   keepContentOnSwitch,
   onToggleKeepContent,
   onSelectTemplate,
   loading,
+  format,
+  onChangeFormat,
+  activePage,
+  currentLayout,
+  onApplyLayout,
+  onRestoreLayout,
 }) => {
   const [selectedStyle, setSelectedStyle] = React.useState<string>('Alla');
   const [searchQuery, setSearchQuery] = React.useState<string>('');
 
   const categoryDef = getCategoryById(activeCategory);
+
+  const counts = React.useMemo(() => {
+    const map: Record<string, number> = {};
+    templates.forEach((t) => {
+      const c = t.category || 'julkort';
+      map[c] = (map[c] || 0) + 1;
+    });
+    return map;
+  }, [templates]);
 
   const categoryTemplates = React.useMemo(
     () => templates.filter((t) => (t.category || 'julkort') === activeCategory),
@@ -68,6 +94,46 @@ export const TemplateGallery: React.FC<TemplateGalleryProps> = ({
     <aside className="flex h-full w-full flex-col border-r border-[#E5DFD5] bg-[#FAF8F4]">
       {/* Header */}
       <div className="border-b border-[#EAE4D9] px-3.5 py-3 space-y-2">
+        {/* Category grouping with counts */}
+        <div className="flex flex-wrap gap-1" role="tablist" aria-label="Teman">
+          {CARD_CATEGORIES.map((cat) => {
+            const active = cat.id === activeCategory;
+            return (
+              <button
+                key={cat.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => onSelectCategory(cat.id)}
+                className={
+                  'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium transition-colors ' +
+                  (active
+                    ? 'border-[#234333] bg-[#234333] text-white'
+                    : 'border-[#E2DBD0] bg-white text-[#4F4B43] hover:bg-[#F1ECE3]')
+                }
+              >
+                <span>{cat.shortName}</span>
+                <span
+                  className={
+                    'rounded-full px-1.5 text-[10px] font-semibold ' +
+                    (active ? 'bg-white/20 text-white' : 'bg-[#EFEAE0] text-[#5B564D]')
+                  }
+                >
+                  {counts[cat.id] || 0}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Format switcher */}
+        <div className="space-y-1">
+          <div className="text-[10px] font-semibold uppercase tracking-wider text-[#7A756B]">
+            Kortformat
+          </div>
+          <FormatSwitcher value={format} onChange={onChangeFormat} size="sm" className="w-full" />
+        </div>
+
         <div className="flex items-center justify-between">
           <h2 className="text-sm font-semibold text-[#1E2A23]">
             Mallar · {categoryDef.name}
@@ -91,7 +157,7 @@ export const TemplateGallery: React.FC<TemplateGalleryProps> = ({
           />
         </label>
 
-        {/* Compact search & style filter */}
+        {/* Search & style filter */}
         {categoryTemplates.length > 0 && (
           <div className="flex gap-1.5">
             <div className="relative flex-1">
@@ -120,44 +186,74 @@ export const TemplateGallery: React.FC<TemplateGalleryProps> = ({
             )}
           </div>
         )}
+
+        {/* Style chips for browsable themes (Julkort has many styles) */}
+        {styles.length > 4 && (
+          <div className="flex max-h-[58px] flex-wrap gap-1 overflow-y-auto">
+            {styles.map((style) => (
+              <button
+                key={style}
+                type="button"
+                onClick={() => setSelectedStyle(style)}
+                className={
+                  'rounded-full px-2 py-0.5 text-[10px] font-medium transition-colors ' +
+                  (selectedStyle === style
+                    ? 'bg-[#234333] text-white'
+                    : 'bg-[#EFEAE0] text-[#5B564D] hover:bg-[#E4DDD0]')
+                }
+              >
+                {style}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Template list */}
       <div className="flex-1 overflow-y-auto p-3 space-y-2.5">
+        {/* Quick layout option for the current page */}
+        <div className="rounded-xl border border-[#E4DDD1] bg-[#F6F2EA] p-2">
+          <LayoutSwitcher
+            page={activePage}
+            current={currentLayout}
+            onApply={onApplyLayout}
+            onRestoreTemplate={onRestoreLayout}
+            compact
+          />
+        </div>
+
         {/* Start from blank card */}
         <button
           type="button"
           onClick={() => onSelectTemplate(blankTemplate)}
-          className={`group flex w-full items-center gap-3 rounded-xl border p-2 text-left transition-all ${
-            activeTemplateId === blankTemplate.id
+          className={
+            'group flex w-full items-center gap-3 rounded-xl border p-2 text-left transition-all ' +
+            (activeTemplateId === blankTemplate.id
               ? 'border-[#234333] bg-[#234333]/5 ring-1 ring-[#234333]'
-              : 'border-dashed border-[#CFC7B8] bg-white/70 hover:border-[#234333]/50 hover:bg-white'
-          }`}
+              : 'border-dashed border-[#CFC7B8] bg-white/70 hover:border-[#234333]/50 hover:bg-white')
+          }
         >
           <div className="flex h-10 w-9 shrink-0 items-center justify-center rounded-md border border-[#E2DBD0] bg-[#FFFEFA] text-[#234333]">
             <FilePlus2 className="h-4 w-4" />
           </div>
           <div className="min-w-0 flex-1">
-            <div className="text-xs font-semibold text-[#1E2A23]">
-              Börja med tomt kort
-            </div>
+            <div className="text-xs font-semibold text-[#1E2A23]">Börja med tomt kort</div>
             <div className="text-[11px] text-[#6E6960] line-clamp-1">
               Egen design för {categoryDef.name.toLowerCase()}
             </div>
           </div>
         </button>
 
-        {categoryDef.comingSoon && categoryTemplates.length === 0 && (
+        {!loading && categoryTemplates.length === 0 && (
           <div className="rounded-xl border border-[#E6DFD3] bg-white p-4 text-center">
             <div className="mx-auto mb-2 flex h-9 w-9 items-center justify-center rounded-full bg-[#F3EFE7] text-[#234333]">
               <Sparkles className="h-4 w-4" />
             </div>
             <div className="text-xs font-semibold text-[#1E2A23]">
-              Fler mallar för {categoryDef.name.toLowerCase()} kommer snart
+              Inga mallar för {categoryDef.name.toLowerCase()} ännu
             </div>
             <p className="mt-1 text-[11px] leading-relaxed text-[#6E6960]">
-              {categoryDef.description} Redan nu kan du börja med ett tomt kort ovan
-              och bygga fritt med egna foton, typsnitt och format!
+              Börja med ett tomt kort ovan och bygg fritt med egna foton, typsnitt och format.
             </p>
           </div>
         )}
@@ -165,10 +261,7 @@ export const TemplateGallery: React.FC<TemplateGalleryProps> = ({
         {loading && (
           <div className="grid grid-cols-2 gap-2.5">
             {Array.from({ length: 6 }).map((_, i) => (
-              <div
-                key={i}
-                className="aspect-[148.5/210] animate-pulse rounded-xl bg-[#EAE4D9]"
-              />
+              <div key={i} className="aspect-[148.5/210] animate-pulse rounded-xl bg-[#EAE4D9]" />
             ))}
           </div>
         )}
@@ -182,13 +275,13 @@ export const TemplateGallery: React.FC<TemplateGalleryProps> = ({
                   key={tpl.id}
                   type="button"
                   onClick={() => onSelectTemplate(tpl)}
-                  className={`group relative flex flex-col overflow-hidden rounded-xl border text-left transition-all ${
-                    isSelected
+                  className={
+                    'group relative flex flex-col overflow-hidden rounded-xl border text-left transition-all ' +
+                    (isSelected
                       ? 'border-[#234333] ring-2 ring-[#234333]/80 shadow-sm'
-                      : 'border-[#E2DBD0] bg-white hover:border-[#B6AC9A] hover:shadow-sm'
-                  }`}
+                      : 'border-[#E2DBD0] bg-white hover:border-[#B6AC9A] hover:shadow-sm')
+                  }
                 >
-                  {/* Preview thumbnail */}
                   <div
                     className="relative aspect-[148.5/210] w-full overflow-hidden"
                     style={{ backgroundColor: tpl.palette.paper }}
@@ -204,21 +297,24 @@ export const TemplateGallery: React.FC<TemplateGalleryProps> = ({
                       <div className="flex h-full w-full flex-col items-center justify-center p-2 text-center">
                         <div
                           className="h-10 w-10 rounded-full border-2 mb-1.5 opacity-80"
-                          style={{
-                            borderColor: tpl.palette.accent,
-                            backgroundColor: `${tpl.palette.primary}18`,
-                          }}
+                          style={{ borderColor: tpl.palette.accent, backgroundColor: tpl.palette.primary + '18' }}
                         />
                         <span
                           className="text-[11px] font-semibold leading-tight"
-                          style={{
-                            color: tpl.palette.primary,
-                            fontFamily: '"Playfair Display", Georgia, serif',
-                          }}
+                          style={{ color: tpl.palette.primary, fontFamily: '"Playfair Display", Georgia, serif' }}
                         >
                           {tpl.name}
                         </span>
                       </div>
+                    )}
+                    {/* Template text preview for built-in vector templates */}
+                    {tpl.id.startsWith('builtin-') && tpl.textBlocks[0] && (
+                      <span
+                        className="pointer-events-none absolute inset-x-1 top-[8%] text-center text-[11px] font-semibold leading-tight"
+                        style={{ color: tpl.textBlocks[0].color, fontFamily: '"' + tpl.textBlocks[0].fontFamily + '", serif' }}
+                      >
+                        {tpl.textBlocks[0].text}
+                      </span>
                     )}
 
                     {isSelected && (
@@ -228,24 +324,13 @@ export const TemplateGallery: React.FC<TemplateGalleryProps> = ({
                     )}
                   </div>
 
-                  {/* Caption */}
                   <div className="bg-white px-2 py-1.5">
-                    <div className="truncate text-[11px] font-semibold text-[#1E2A23]">
-                      {tpl.name}
-                    </div>
+                    <div className="truncate text-[11px] font-semibold text-[#1E2A23]">{tpl.name}</div>
                     <div className="mt-0.5 flex items-center justify-between gap-1">
-                      <span className="truncate text-[10px] text-[#7A756B]">
-                        {tpl.style}
-                      </span>
+                      <span className="truncate text-[10px] text-[#7A756B]">{tpl.style}</span>
                       <div className="flex items-center gap-0.5 shrink-0">
-                        <span
-                          className="h-2.5 w-2.5 rounded-full border border-black/10"
-                          style={{ backgroundColor: tpl.palette.primary }}
-                        />
-                        <span
-                          className="h-2.5 w-2.5 rounded-full border border-black/10"
-                          style={{ backgroundColor: tpl.palette.accent }}
-                        />
+                        <span className="h-2.5 w-2.5 rounded-full border border-black/10" style={{ backgroundColor: tpl.palette.primary }} />
+                        <span className="h-2.5 w-2.5 rounded-full border border-black/10" style={{ backgroundColor: tpl.palette.accent }} />
                       </div>
                     </div>
                   </div>

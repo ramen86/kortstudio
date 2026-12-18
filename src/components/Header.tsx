@@ -7,7 +7,8 @@ import {
   Check,
   PanelLeft,
 } from 'lucide-react';
-import { CategoryId } from '../types/card';
+import { CardFormat, CategoryId } from '../types/card';
+import { FormatSwitcher } from './FormatSwitcher';
 import { CARD_CATEGORIES } from '../data/categories';
 
 interface HeaderProps {
@@ -19,6 +20,9 @@ interface HeaderProps {
   savedStatus: 'saved' | 'saving';
   showGalleryMobile: boolean;
   onToggleGalleryMobile: () => void;
+  format: CardFormat;
+  onChangeFormat: (format: CardFormat) => void;
+  categoryCounts: Record<string, number>;
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -30,6 +34,9 @@ export const Header: React.FC<HeaderProps> = ({
   savedStatus,
   showGalleryMobile,
   onToggleGalleryMobile,
+  format,
+  onChangeFormat,
+  categoryCounts,
 }) => {
   const fileInputRef = React.useRef<HTMLInputElement>(null);
 
@@ -84,11 +91,13 @@ export const Header: React.FC<HeaderProps> = ({
                 }`}
               >
                 <span>{cat.shortName}</span>
-                {cat.comingSoon && (
-                  <span className="rounded-full bg-[#E8E2D7] px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-[#7B7468]">
-                    Snart
-                  </span>
-                )}
+                <span
+                  className={`rounded-full px-1.5 text-[10px] font-semibold ${
+                    isActive ? 'bg-[#234333]/10 text-[#234333]' : 'bg-[#E4DDD0] text-[#6B665C]'
+                  }`}
+                >
+                  {categoryCounts[cat.id] || 0}
+                </span>
               </button>
             );
           })}
@@ -162,10 +171,24 @@ export const Header: React.FC<HeaderProps> = ({
               }`}
             >
               <span>{cat.shortName}</span>
-              {cat.comingSoon && <span className="opacity-70 text-[9px]">(Snart)</span>}
+              <span className="opacity-75 text-[10px]">{categoryCounts[cat.id] || 0}</span>
             </button>
           );
         })}
+      </div>
+      {/* Format switcher row: always visible */}
+      <div className="flex items-center gap-2 overflow-x-auto border-t border-[#ECE7DE] bg-[#F6F3EE] px-3 py-1.5 sm:px-5">
+        <span className="shrink-0 text-[11px] font-semibold uppercase tracking-wider text-[#6E6960]">
+          Kortformat
+        </span>
+        <FormatSwitcher value={format} onChange={onChangeFormat} size="sm" />
+        <span className="hidden lg:inline text-[11px] text-[#7A756B]">
+          {format === 'single'
+            ? '1 sida, utan veck'
+            : format === 'double'
+            ? '2 sidor: Framsida + Baksida, utan veck'
+            : '4 sidor, vikt på mitten'}
+        </span>
       </div>
     </header>
   );

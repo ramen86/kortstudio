@@ -23,7 +23,9 @@ import {
   SlotShape,
   TextBlock,
 } from '../types/card';
-import { CARD_FORMATS, PAPER_SIZES } from '../data/formats';
+import { CARD_FORMATS, getPaperSizesForFormat } from '../data/formats';
+import { LayoutSwitcher } from './LayoutSwitcher';
+import { LayoutVariantId } from '../data/layouts';
 import { CARD_FONTS } from '../data/fonts';
 import { SelectionState } from './CardCanvas';
 
@@ -47,6 +49,8 @@ interface InspectorPanelProps {
   onUploadPhotoToSlot: (slotId: string, file: File) => void;
   onUpdateText: (textId: string, updater: (t: TextBlock) => TextBlock) => void;
   onDeleteText: (textId: string) => void;
+  onApplyLayout: (variant: Exclude<LayoutVariantId, 'template'>) => void;
+  onRestoreLayout: () => void;
 }
 
 const SHAPE_OPTIONS: { id: SlotShape; label: string }[] = [
@@ -74,6 +78,8 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
   onUploadPhotoToSlot,
   onUpdateText,
   onDeleteText,
+  onApplyLayout,
+  onRestoreLayout,
 }) => {
   const fileInputRef = React.useRef<HTMLInputElement>(null);
 
@@ -149,6 +155,22 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
 
       {/* Scrollable Inspector Body */}
       <div className="flex-1 overflow-y-auto p-4 space-y-5">
+        {/* Layout variants for current page */}
+        <div className="rounded-xl border border-[#E4DDD1] bg-[#F6F2EA] p-2.5">
+          <LayoutSwitcher
+            page={activePage}
+            current={project.pageLayouts?.[activePage]}
+            onApply={onApplyLayout}
+            onRestoreTemplate={onRestoreLayout}
+            compact
+          />
+          {(project.stashedPhotos?.[activePage]?.length ?? 0) > 0 && (
+            <p className="mt-1.5 text-[10px] text-[#6E6960]">
+              {project.stashedPhotos?.[activePage]?.length} foto sparat från denna sida – återkommer när du väljer en layout med fler fotoramar.
+            </p>
+          )}
+        </div>
+
         {/* FORMAT TAB */}
         {activeTab === 'format' && (
           <>
@@ -191,12 +213,18 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                 onChange={(e) => onChangePaperSize(e.target.value as PaperSizeId)}
                 className="w-full rounded-lg border border-[#DAD2C5] bg-white px-3 py-2 text-xs font-medium text-[#1E2A23] focus:border-[#234333] focus:outline-none"
               >
-                {PAPER_SIZES.map((ps) => (
+                {getPaperSizesForFormat(project.format).map((ps) => (
                   <option key={ps.id} value={ps.id}>
-                    {ps.name} ({ps.description})
+                    {ps.id === 'a4-folded-a5' ? '★ ' : ''}{ps.name} ({ps.description})
+                    {ps.id === 'a4-folded-a5' ? ' – rekommenderas för vikt kort' : ''}
                   </option>
                 ))}
               </select>
+              <p className="text-[10px] text-[#7A756B]">
+                {project.format === 'folded-4'
+                  ? 'Vikt kort skrivs ut som dubbla uppslag, t.ex. A4 vikt till A5.'
+                  : 'Platta kort utan veck – välj kortets egen storlek, t.ex. A5, A6 eller 10 × 15 cm.'}
+              </p>
 
               {project.paperSize === 'custom' && (
                 <div className="grid grid-cols-2 gap-2 pt-1">
@@ -389,6 +417,48 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                   </div>
                 </div>
 
+                {/* Fit mode */}
+                {selectedSlot.photo && (
+                  <div className="space-y-1.5">
+                    <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#7A756B]">
+                      Bildpassning
+                    </label>
+                    <div className="grid grid-cols-2 gap-1.5">
+                      {(
+                        [
+                          { id: 'cover', label: 'Fyll ram' },
+                          { id: 'contain', label: 'Visa hela bilden' },
+                        ] as const
+                      ).map((m) => {
+                        const active = (selectedSlot.fitMode ?? 'cover') === m.id;
+                        return (
+                          <button
+                            key={m.id}
+                            type="button"
+                            onClick={() =>
+                              onUpdateSlot(selectedSlot.id, (sl) => ({
+                                ...sl,
+                                fitMode: m.id,
+                                photo: sl.photo
+                                  ? { ...sl.photo, zoom: 1, offsetX: 0, offsetY: 0 }
+                                  : sl.photo,
+                              }))
+                            }
+                            className={
+                              'rounded-lg border py-1.5 text-[11px] font-medium transition-colors ' +
+                              (active
+                                ? 'border-[#234333] bg-[#234333] text-white'
+                                : 'border-[#DDD6C9] bg-white text-[#4C514D] hover:bg-[#F3EFE8]')
+                            }
+                          >
+                            {m.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
                 {/* Zoom & Rotate */}
                 {selectedSlot.photo && (
                   <div className="space-y-3 rounded-xl border border-[#E5DFD5] bg-white p-3">
@@ -416,7 +486,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                         }
                         className="text-[11px] font-medium text-[#234333] hover:underline"
                       >
-                        Återställ
+                        Återställ bild
                       </button>
                     </div>
 
@@ -427,7 +497,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                       </div>
                       <input
                         type="range"
-                        min={50}
+                        min={30}
                         max={300}
                         value={Math.round(selectedSlot.photo.zoom * 100)}
                         onChange={(e) => {

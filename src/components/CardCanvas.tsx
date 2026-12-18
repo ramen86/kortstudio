@@ -9,6 +9,12 @@ import {
 } from '../types/card';
 import { getPageDimensionsMm } from '../data/formats';
 import { resolveFontFamily } from '../data/fonts';
+import {
+  clampZoom,
+  computePhotoSizePct,
+  getPhotoNatural,
+  getSlotFitMode,
+} from '../utils/photoFit';
 
 const REFERENCE_PAGE_WIDTH_PX = 560;
 
@@ -128,8 +134,8 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
               ...s,
               photo: {
                 ...s.photo,
-                offsetX: Math.max(-100, Math.min(100, origOffsetX + dxPct)),
-                offsetY: Math.max(-100, Math.min(100, origOffsetY + dyPct)),
+                offsetX: Math.max(-300, Math.min(300, origOffsetX + dxPct)),
+                offsetY: Math.max(-300, Math.min(300, origOffsetY + dyPct)),
               },
             }
           : s
@@ -252,7 +258,7 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
             ...s,
             photo: {
               ...s.photo,
-              zoom: Math.max(0.5, Math.min(3, Number((s.photo.zoom + delta).toFixed(2)))),
+              zoom: clampZoom(Number((s.photo.zoom + delta).toFixed(3))),
             },
           }
         : s
@@ -381,16 +387,14 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
                 }}
               >
                 {slot.photo ? (
-                  <img
-                    src={slot.photo.src}
-                    alt={slot.label}
-                    draggable={false}
-                    className="pointer-events-none h-full w-full object-cover"
-                    style={{
-                      transform: `translate(${slot.photo.offsetX}%, ${slot.photo.offsetY}%) rotate(${slot.photo.rotation}deg) scale(${slot.photo.zoom})`,
-                      filter: getCssFilterString(slot),
-                      transformOrigin: 'center center',
-                    }}
+                  <FittedPhoto
+                    slot={slot}
+                    pageAspect={dims.widthMm / dims.heightMm}
+                    onNaturalSize={(w, h) =>
+                      onUpdateSlot(slot.id, (sl) =>
+                        sl.photo ? { ...sl, photo: { ...sl.photo, naturalWidth: w, naturalHeight: h } } : sl
+                      )
+                    }
                   />
                 ) : (
                   <div
@@ -541,6 +545,49 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
   );
 };
 
+/** Photo rendered at its true uncropped base size inside the slot mask. */
+export const FittedPhoto: React.FC<{
+  slot: PhotoSlot;
+  pageAspect: number;
+  onNaturalSize?: (w: number, h: number) => void;
+}> = ({ slot, pageAspect, onNaturalSize }) => {
+  const photo = slot.photo!;
+  const [loaded, setLoaded] = React.useState<{ w: number; h: number } | undefined>(undefined);
+  const nat = getPhotoNatural(photo, loaded);
+  const slotAspect = (slot.w / Math.max(0.01, slot.h)) * pageAspect;
+  const size = computePhotoSizePct(slotAspect, nat.w, nat.h, getSlotFitMode(slot));
+  return (
+    <img
+      src={photo.src}
+      alt={slot.label}
+      draggable={false}
+      onLoad={(e) => {
+        const w = e.currentTarget.naturalWidth;
+        const h = e.currentTarget.naturalHeight;
+        if (w > 0 && h > 0) {
+          setLoaded({ w, h });
+          if ((!photo.naturalWidth || !photo.naturalHeight) && onNaturalSize) {
+            onNaturalSize(w, h);
+          }
+        }
+      }}
+      className="pointer-events-none absolute"
+      style={{
+        left: 'calc(50% + ' + photo.offsetX + '%)',
+        top: 'calc(50% + ' + photo.offsetY + '%)',
+        width: size.widthPct + '%',
+        height: size.heightPct + '%',
+        maxWidth: 'none',
+        maxHeight: 'none',
+        transform:
+          'translate(-50%, -50%) rotate(' + photo.rotation + 'deg) scale(' + photo.zoom + ')',
+        transformOrigin: 'center center',
+        filter: getCssFilterString(slot),
+      }}
+    />
+  );
+};
+
 /* Lightweight read-only preview used inside SpreadPreview */
 export const CardPagePreview: React.FC<{
   project: CardProject;
@@ -621,15 +668,7 @@ export const CardPagePreview: React.FC<{
             }}
           >
             {slot.photo ? (
-              <img
-                src={slot.photo.src}
-                alt=""
-                className="h-full w-full object-cover"
-                style={{
-                  transform: `translate(${slot.photo.offsetX}%, ${slot.photo.offsetY}%) rotate(${slot.photo.rotation}deg) scale(${slot.photo.zoom})`,
-                  filter: getCssFilterString(slot),
-                }}
-              />
+              <FittedPhoto slot={slot} pageAspect={dims.widthMm / dims.heightMm} />
             ) : (
               <div
                 className="flex h-full w-full items-center justify-center border border-dashed border-[#C7BEB0] bg-[#FAF7F2]/60 text-[9px] text-[#8A8377]"

@@ -38,11 +38,13 @@ export interface PhotoFilter {
 
 export interface PhotoData {
   src: string;        // Data URL or Object URL
-  offsetX: number;    // % of slot width (-100 to 100)
-  offsetY: number;    // % of slot height (-100 to 100)
-  zoom: number;       // 0.5 to 3.0
+  offsetX: number;    // % of slot width
+  offsetY: number;    // % of slot height
+  zoom: number;       // 0.3 to 3.0
   rotation: number;   // degrees (-180 to 180)
   filter: PhotoFilter;
+  naturalWidth?: number;
+  naturalHeight?: number;
 }
 
 export interface PhotoSlot {
@@ -57,6 +59,8 @@ export interface PhotoSlot {
   borderColor?: string;
   borderWidth?: number; // px at 560px reference width
   photo?: PhotoData;
+  /** 'cover' = Fyll ram (default), 'contain' = Visa hela bilden */
+  fitMode?: 'cover' | 'contain';
 }
 
 export interface TextBlock {
@@ -124,6 +128,10 @@ export interface CardProject {
   customHeightMm: number;
   photoSlots: PhotoSlot[];
   textBlocks: TextBlock[];
+  /** Photos removed from a page by a layout variant, restored when switching back. */
+  stashedPhotos?: Partial<Record<PageKey, PhotoData[]>>;
+  /** Currently applied layout variant per page. */
+  pageLayouts?: Partial<Record<PageKey, string>>;
 }
 
 export const DEFAULT_PHOTO_FILTER: PhotoFilter = {

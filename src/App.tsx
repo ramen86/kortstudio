@@ -11,7 +11,9 @@ import {
   PhotoSlot,
   TextBlock,
 } from './types/card';
-import { getFormatDefinition, getPageDimensionsMm, PAGE_LABELS } from './data/formats';
+import { getFormatDefinition, getPageDimensionsMm, PAGE_LABELS, paperSizeForFormatChange } from './data/formats';
+import { applyLayoutVariant, LayoutVariantId, restoreTemplateLayout } from './data/layouts';
+import { createBlankTemplate } from './data/fallbackTemplates';
 import { FALLBACK_TEMPLATES } from './data/fallbackTemplates';
 import { loadRuntimeTemplates } from './utils/templates';
 import {
@@ -85,6 +87,8 @@ function createProjectFromTemplate(
     }
   }
 
+  const formatPaper = paperSizeForFormatChange(format, paperSize);
+
   return {
     version: 1,
     updatedAt: new Date().toISOString(),
@@ -95,12 +99,23 @@ function createProjectFromTemplate(
     showInsideFrame: !tpl.isBlank,
     palette: { ...tpl.palette },
     format,
-    paperSize,
+    paperSize: formatPaper,
     customWidthMm: existing?.customWidthMm ?? 148.5,
     customHeightMm: existing?.customHeightMm ?? 210,
     photoSlots: nextSlots,
     textBlocks: nextTexts,
+    stashedPhotos: existing && keepContent ? existing.stashedPhotos : undefined,
+    pageLayouts: undefined,
   };
+}
+
+function readImageNaturalSize(src: string): Promise<{ w: number; h: number } | null> {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => resolve({ w: img.naturalWidth, h: img.naturalHeight });
+    img.onerror = () => resolve(null);
+    img.src = src;
+  });
 }
 
 function readFileAsDataUrl(file: File): Promise<string> {
@@ -119,7 +134,9 @@ export default function App() {
   const [keepContentOnSwitch, setKeepContentOnSwitch] = React.useState(true);
   const [project, setProject] = React.useState<CardProject>(() => {
     const saved = loadProjectFromLocalStorage();
-    if (saved) return saved;
+    if (saved) {
+      return { ...saved, paperSize: paperSizeForFormatChange(saved.format, saved.paperSize) };
+    }
     return createProjectFromTemplate(FALLBACK_TEMPLATES[0]);
   });
 
@@ -187,6 +204,7 @@ export default function App() {
     async (slotId: string, file: File) => {
       try {
         const dataUrl = await readFileAsDataUrl(file);
+        const natural = await readImageNaturalSize(dataUrl);
         setProject((prev) => ({
           ...prev,
           photoSlots: prev.photoSlots.map((s) =>
@@ -200,6 +218,8 @@ export default function App() {
                     zoom: 1,
                     rotation: 0,
                     filter: { ...DEFAULT_PHOTO_FILTER },
+                    naturalWidth: natural?.w,
+                    naturalHeight: natural?.h,
                   },
                 }
               : s
@@ -289,6 +309,49 @@ export default function App() {
     showToast(`Mall "${tpl.name}" vald`);
   };
 
+  const handleChangeFormat = (format: CardFormat) => {
+    setProject((prev) => ({
+      ...prev,
+      format,
+      paperSize: paperSizeForFormatChange(format, prev.paperSize),
+    }));
+    setSelection({ type: null, id: null });
+  };
+
+  const findCurrentTemplate = (p: CardProject): CardTemplate => {
+    const found = templates.find((t) => t.id === p.templateId);
+    if (found) return found;
+    if (p.templateId.startsWith('blank-')) return createBlankTemplate(p.category);
+    return FALLBACK_TEMPLATES.find((t) => t.id === p.templateId) ?? FALLBACK_TEMPLATES[0];
+  };
+
+  const handleApplyLayout = (variant: Exclude<LayoutVariantId, 'template'>) => {
+    setProject((prev) => {
+      const d = getPageDimensionsMm(prev.paperSize, prev.customWidthMm, prev.customHeightMm);
+      return applyLayoutVariant(prev, activePage, variant, d.widthMm / d.heightMm);
+    });
+    setViewMode('edit');
+    setSelection({ type: null, id: null });
+  };
+
+  const handleRestoreLayout = () => {
+    setProject((prev) => {
+      const tpl = findCurrentTemplate(prev);
+      return restoreTemplateLayout(prev, activePage, tpl.photoSlots, tpl.textBlocks);
+    });
+    setViewMode('edit');
+    setSelection({ type: null, id: null });
+  };
+
+  const categoryCounts = React.useMemo(() => {
+    const map: Record<string, number> = {};
+    templates.forEach((t) => {
+      const c = t.category || 'julkort';
+      map[c] = (map[c] || 0) + 1;
+    });
+    return map;
+  }, [templates]);
+
   const handleUpdateSlot = (
     slotId: string,
     updater: (slot: PhotoSlot) => PhotoSlot
@@ -374,7 +437,7 @@ export default function App() {
   const handleLoadJson = async (file: File) => {
     try {
       const loaded = await readProjectJsonFile(file);
-      setProject(loaded);
+      setProject({ ...loaded, paperSize: paperSizeForFormatChange(loaded.format, loaded.paperSize) });
       setActiveCategory(loaded.category || 'julkort');
       setSelection({ type: null, id: null });
       showToast(`Projekt "${loaded.templateName}" laddat!`);
@@ -406,6 +469,9 @@ export default function App() {
         savedStatus={savedStatus}
         showGalleryMobile={showGalleryMobile}
         onToggleGalleryMobile={() => setShowGalleryMobile((v) => !v)}
+        format={project.format}
+        onChangeFormat={handleChangeFormat}
+        categoryCounts={categoryCounts}
       />
 
       {/* Main 3-column Studio Workspace */}
@@ -421,11 +487,18 @@ export default function App() {
           <TemplateGallery
             templates={templates}
             activeCategory={activeCategory}
+            onSelectCategory={(cat) => setActiveCategory(cat)}
             activeTemplateId={project.templateId}
             keepContentOnSwitch={keepContentOnSwitch}
             onToggleKeepContent={setKeepContentOnSwitch}
             onSelectTemplate={handleSelectTemplate}
             loading={loadingTemplates}
+            format={project.format}
+            onChangeFormat={handleChangeFormat}
+            activePage={activePage}
+            currentLayout={project.pageLayouts?.[activePage]}
+            onApplyLayout={handleApplyLayout}
+            onRestoreLayout={handleRestoreLayout}
           />
         </div>
 
@@ -548,9 +621,7 @@ export default function App() {
             selection={selection}
             activeTab={inspectorTab}
             onChangeTab={setInspectorTab}
-            onChangeFormat={(format: CardFormat) =>
-              setProject((p) => ({ ...p, format }))
-            }
+            onChangeFormat={handleChangeFormat}
             onChangePaperSize={(paperSize: PaperSizeId) =>
               setProject((p) => ({ ...p, paperSize }))
             }
@@ -573,6 +644,8 @@ export default function App() {
             onUploadPhotoToSlot={handleUploadPhotoToSlot}
             onUpdateText={handleUpdateText}
             onDeleteText={handleDeleteText}
+            onApplyLayout={handleApplyLayout}
+            onRestoreLayout={handleRestoreLayout}
           />
         </div>
       </div>

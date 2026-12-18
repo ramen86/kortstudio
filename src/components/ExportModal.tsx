@@ -135,20 +135,24 @@ export const ExportModal: React.FC<ExportModalProps> = ({
                   {project.format === 'folded-4'
                     ? `Skapar 2 liggande uppslag (${dims.widthMm * 2} × ${dims.heightMm} mm) med diskreta vikmarkeringar: Ark 1 = Baksida + Framsida, Ark 2 = Insida vänster + Insida höger.`
                     : project.format === 'double'
-                    ? `Skapar en 2-sidig PDF (${dims.widthMm} × ${dims.heightMm} mm) med framsida och baksida.`
+                    ? `Skapar en 2-sidig PDF (${dims.widthMm} × ${dims.heightMm} mm) med framsida och baksida, utan veck.`
                     : `Skapar en 1-sidig PDF (${dims.widthMm} × ${dims.heightMm} mm) i hög upplösning.`}
                 </p>
 
-                {project.format === 'folded-4' && (
+                {(
                   <div className="mt-2.5 flex items-start gap-2 rounded-lg bg-[#F5F1E8] px-3 py-2 text-[11px] text-[#3B423D]">
                     <Printer className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#234333]" />
                     <span>
-                      <strong>Utskriftstips:</strong> Skriv ut dubbelsidigt, vänd
-                      längs kortsidan, 100 % skala. Vik sedan längs de små
-                      vikmarkeringarna i över- och nederkant.
+                      <strong>Utskriftstips:</strong>{' '}
+                      {project.format === 'folded-4'
+                        ? 'Skriv ut dubbelsidigt, vänd längs kortsidan, 100 % skala. Vik sedan längs de små vikmarkeringarna i över- och nederkant.'
+                        : project.format === 'double'
+                        ? 'Skriv ut dubbelsidigt i 100 % skala – kortet är tvåsidigt utan veck.'
+                        : 'Skriv ut enkelsidigt i 100 % skala på kraftigt papper/cardstock.'}
                     </span>
                   </div>
                 )}
+
 
                 <button
                   type="button"

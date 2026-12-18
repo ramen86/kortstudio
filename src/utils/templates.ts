@@ -1,5 +1,6 @@
 import { CardFormat, CardTemplate, PaperSizeId } from '../types/card';
 import { FALLBACK_TEMPLATES } from '../data/fallbackTemplates';
+import { getBuiltInThemeTemplates } from '../data/themeTemplates';
 
 export function resolveAssetUrl(relativePath?: string): string | undefined {
   if (!relativePath) return undefined;
@@ -104,6 +105,7 @@ export async function loadRuntimeTemplates(): Promise<{
   const urls = [
     `${normalizedBase}templates/batch-1.json`,
     `${normalizedBase}templates/batch-2.json`,
+    `${normalizedBase}templates/batch-3.json`,
   ];
 
   const results = await Promise.allSettled(urls.map((u) => fetchBatch(u)));
@@ -118,6 +120,14 @@ export async function loadRuntimeTemplates(): Promise<{
           merged.push(normalizeTemplate(item));
         }
       }
+    }
+  }
+
+  // Built-in templates for every theme guarantee several templates per category.
+  for (const item of getBuiltInThemeTemplates()) {
+    if (!seen.has(item.id)) {
+      seen.add(item.id);
+      merged.push(item);
     }
   }
 

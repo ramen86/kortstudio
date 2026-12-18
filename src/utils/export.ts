@@ -8,6 +8,7 @@ import {
 } from '../types/card';
 import { getPageDimensionsMm } from '../data/formats';
 import { resolveFontFamily } from '../data/fonts';
+import { computePhotoSizePct, getSlotFitMode } from './photoFit';
 
 const REFERENCE_PAGE_WIDTH_PX = 560;
 
@@ -211,17 +212,15 @@ export async function renderPageToCanvas(
         ctx.fillStyle = '#EAE4DA';
         ctx.fillRect(sx, sy, sw, sh);
 
-        const imgRatio = photoImg.naturalWidth / photoImg.naturalHeight;
-        const slotRatio = sw / sh;
-        let baseW = sw;
-        let baseH = sh;
-        if (imgRatio > slotRatio) {
-          baseH = sh;
-          baseW = sh * imgRatio;
-        } else {
-          baseW = sw;
-          baseH = sw / imgRatio;
-        }
+        // Same math as FittedPhoto in CardCanvas: uncropped base size, offsets in % of slot.
+        const sizePct = computePhotoSizePct(
+          sw / sh,
+          photoImg.naturalWidth,
+          photoImg.naturalHeight,
+          getSlotFitMode(slot)
+        );
+        const baseW = (sizePct.widthPct / 100) * sw;
+        const baseH = (sizePct.heightPct / 100) * sh;
 
         const cx = sx + sw / 2 + (slot.photo.offsetX / 100) * sw;
         const cy = sy + sh / 2 + (slot.photo.offsetY / 100) * sh;
