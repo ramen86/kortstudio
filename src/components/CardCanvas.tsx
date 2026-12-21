@@ -7,6 +7,7 @@ import {
   SlotShape,
   TextBlock,
 } from '../types/card';
+import { DEFAULT_TEXT_MAX_WIDTH, TEXT_MAX_WIDTH_MIN, TEXT_MAX_WIDTH_MAX, TEXT_FONT_MIN, TEXT_FONT_MAX } from '../types/card';
 import { getPageDimensionsMm } from '../data/formats';
 import { resolveFontFamily } from '../data/fonts';
 import {
@@ -240,6 +241,65 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
   };
 
   // Drag text block
+  // Resize text block width (side handle)
+  const startTextWidthResize = (e: React.PointerEvent, tb: TextBlock, side: 'left' | 'right') => {
+    e.stopPropagation();
+    e.preventDefault();
+    try { (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); } catch { /* ignore */ }
+    onSelect({ type: 'text', id: tb.id });
+    const cardEl = containerRef.current;
+    if (!cardEl) return;
+    const cardRect = cardEl.getBoundingClientRect();
+    const startX = e.clientX;
+    const origW = tb.maxWidth ?? DEFAULT_TEXT_MAX_WIDTH;
+    const onMove = (ev: PointerEvent) => {
+      let dx = ((ev.clientX - startX) / cardRect.width) * 100;
+      if (side === 'left') dx = -dx;
+      const factor = tb.align === 'center' ? 2 : 1;
+      const w = Math.max(TEXT_MAX_WIDTH_MIN, Math.min(TEXT_MAX_WIDTH_MAX, origW + factor * dx));
+      onUpdateText(tb.id, (t) => ({ ...t, maxWidth: Number(w.toFixed(1)) }));
+    };
+    const onUp = () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
+    };
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
+  };
+
+  // Scale text block (corner handle): font size + width together, anchor fixed
+  const startTextScale = (e: React.PointerEvent, tb: TextBlock) => {
+    e.stopPropagation();
+    e.preventDefault();
+    try { (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); } catch { /* ignore */ }
+    onSelect({ type: 'text', id: tb.id });
+    const blockEl = (e.currentTarget as HTMLElement).closest('[data-text-id]') as HTMLElement | null;
+    if (!blockEl) return;
+    const br = blockEl.getBoundingClientRect();
+    const cx = br.left + br.width / 2;
+    const cy = br.top + br.height / 2;
+    const startDist = Math.max(12, Math.hypot(e.clientX - cx, e.clientY - cy));
+    const origFs = tb.fontSize;
+    const origW = tb.maxWidth ?? DEFAULT_TEXT_MAX_WIDTH;
+    const onMove = (ev: PointerEvent) => {
+      const dist = Math.hypot(ev.clientX - cx, ev.clientY - cy);
+      const k = dist / startDist;
+      const fs = Math.max(TEXT_FONT_MIN, Math.min(TEXT_FONT_MAX, origFs * k));
+      const w = Math.max(TEXT_MAX_WIDTH_MIN, Math.min(TEXT_MAX_WIDTH_MAX, origW * k));
+      onUpdateText(tb.id, (t) => ({ ...t, fontSize: Number(fs.toFixed(1)), maxWidth: Number(w.toFixed(1)) }));
+    };
+    const onUp = () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
+    };
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
+  };
+
   const startTextDrag = (e: React.PointerEvent, tb: TextBlock) => {
     if (editingTextId === tb.id) return;
     e.stopPropagation();
@@ -551,9 +611,14 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
                   : undefined,
                 textAlign: tb.align,
                 lineHeight: 1.28,
-                maxWidth: '90%',
+                maxWidth: `${tb.maxWidth ?? DEFAULT_TEXT_MAX_WIDTH}%`,
+                width: 'max-content',
+                paddingLeft: `${8 * scale}px`,
+                paddingRight: `${8 * scale}px`,
+                boxSizing: 'border-box',
+                overflowWrap: 'break-word',
               }}
-              className={`absolute z-10 whitespace-pre-wrap rounded px-2 py-0.5 transition-shadow ${
+              className={`absolute z-10 whitespace-pre-wrap rounded py-0.5 transition-shadow ${
                 isEditing
                   ? 'cursor-text bg-white/85 ring-2 ring-[#234333]'
                   : isSelected
@@ -590,6 +655,40 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
                 tb.text || (
                   <span className="opacity-40 italic">Dubbelklicka för text</span>
                 )
+              )}
+              {isSelected && !isEditing && (
+                <>
+                  <div
+                    role="button"
+                    aria-label="Ändra textbredd"
+                    title="Ändra textbredd"
+                    onPointerDown={(e) => startTextWidthResize(e, tb, 'left')}
+                    onClick={(e) => e.stopPropagation()}
+                    onDoubleClick={(e) => e.stopPropagation()}
+                    style={{ touchAction: 'none' }}
+                    className="left-0 -translate-x-1/2 absolute top-1/2 z-20 flex h-8 w-4 max-lg:h-10 max-lg:w-6 -translate-y-1/2 cursor-ew-resize items-center justify-center"
+                  ><span className="h-5 w-1.5 max-lg:h-7 max-lg:w-2 rounded-full border border-white bg-[#234333] shadow-md" /></div>
+                  <div
+                    role="button"
+                    aria-label="Ändra textbredd"
+                    title="Ändra textbredd"
+                    onPointerDown={(e) => startTextWidthResize(e, tb, 'right')}
+                    onClick={(e) => e.stopPropagation()}
+                    onDoubleClick={(e) => e.stopPropagation()}
+                    style={{ touchAction: 'none' }}
+                    className="right-0 translate-x-1/2 absolute top-1/2 z-20 flex h-8 w-4 max-lg:h-10 max-lg:w-6 -translate-y-1/2 cursor-ew-resize items-center justify-center"
+                  ><span className="h-5 w-1.5 max-lg:h-7 max-lg:w-2 rounded-full border border-white bg-[#234333] shadow-md" /></div>
+                  <div
+                    role="button"
+                    aria-label="Ändra textstorlek"
+                    title="Ändra textstorlek"
+                    onPointerDown={(e) => startTextScale(e, tb)}
+                    onClick={(e) => e.stopPropagation()}
+                    onDoubleClick={(e) => e.stopPropagation()}
+                    style={{ touchAction: 'none' }}
+                    className="absolute bottom-0 right-0 z-20 h-4 w-4 max-lg:h-7 max-lg:w-7 translate-x-1/2 translate-y-1/2 cursor-nwse-resize rounded-sm border-2 border-white bg-[#234333] shadow-md"
+                  ></div>
+                </>
               )}
             </div>
           );
@@ -763,7 +862,12 @@ export const CardPagePreview: React.FC<{
               letterSpacing: tb.letterSpacing ? `${tb.letterSpacing}em` : undefined,
               textAlign: tb.align,
               lineHeight: 1.28,
-              maxWidth: '90%',
+              maxWidth: `${tb.maxWidth ?? DEFAULT_TEXT_MAX_WIDTH}%`,
+              width: 'max-content',
+              paddingLeft: `${8 * scale}px`,
+              paddingRight: `${8 * scale}px`,
+              boxSizing: 'border-box',
+              overflowWrap: 'break-word',
             }}
           >
             {tb.text}

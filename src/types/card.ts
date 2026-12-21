@@ -87,6 +87,8 @@ export interface TextBlock {
   fontWeight: number | string;
   italic?: boolean;
   letterSpacing?: number; // em, e.g. 0.05
+  /** Max text box width in % of page width (default 90). */
+  maxWidth?: number;
 }
 
 export type PageRole = 'front' | 'inside-left' | 'inside-right' | 'back';
@@ -162,3 +164,9 @@ export const DEFAULT_PHOTO_FILTER: PhotoFilter = {
   warmth: 0,
   grayscale: false,
 };
+
+export const DEFAULT_TEXT_MAX_WIDTH = 90;
+export const TEXT_MAX_WIDTH_MIN = 15;
+export const TEXT_MAX_WIDTH_MAX = 96;
+export const TEXT_FONT_MIN = 8;
+export const TEXT_FONT_MAX = 96;

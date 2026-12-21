@@ -323,7 +323,31 @@ export async function renderPageToCanvas(
     ctx.fillStyle = tb.color || project.palette.text || '#1F2421';
     ctx.textBaseline = 'middle';
 
-    const lines = tb.text.split('\n');
+    const boxWidthPx = ((tb.maxWidth ?? 90) / 100) * widthPx - 16 * scale;
+    const measure = (str: string) =>
+      ctx.measureText(str).width + letterSpacingPx * Math.max(0, Array.from(str).length - 1);
+    const lines: string[] = [];
+    for (const para of tb.text.split('\n')) {
+      const words = para.split(/(\s+)/);
+      let cur = '';
+      for (const w of words) {
+        const cand = cur + w;
+        if (cur.trim() && measure(cand.trimEnd()) > boxWidthPx) {
+          lines.push(cur.trimEnd());
+          cur = w.trimStart();
+        } else cur = cand;
+        while (cur && Array.from(cur).length > 1 && measure(cur.trimEnd()) > boxWidthPx) {
+          const ch = Array.from(cur);
+          let n = ch.length - 1;
+          while (n > 1 && measure(ch.slice(0, n).join('')) > boxWidthPx) n--;
+          lines.push(ch.slice(0, n).join(''));
+          cur = ch.slice(n).join('');
+        }
+      }
+      lines.push(cur.trimEnd());
+    }
+    const padPx = 8 * scale;
+    const anchorX = tb.align === 'left' ? tx + padPx : tb.align === 'right' ? tx - padPx : tx;
     const lineHeight = fontSizePx * 1.28;
     const totalHeight = lineHeight * (lines.length - 1);
     const startY = ty - totalHeight / 2;
@@ -332,7 +356,7 @@ export async function renderPageToCanvas(
       drawTextWithLetterSpacing(
         ctx,
         line,
-        tx,
+        anchorX,
         startY + idx * lineHeight,
         tb.align || 'center',
         letterSpacingPx

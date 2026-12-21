@@ -1000,8 +1000,8 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                     </div>
                     <input
                       type="range"
-                      min={10}
-                      max={88}
+                      min={8}
+                      max={96}
                       value={Math.round(selectedText.fontSize)}
                       onChange={(e) =>
                         onUpdateText(selectedText.id, (t) => ({
@@ -1011,6 +1011,27 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                       }
                       className="mt-1 w-full"
                     />
+                  </div>
+
+                  <div>
+                    <div className="flex justify-between text-[11px] text-[#5D5850]">
+                      <span>Textbredd</span>
+                      <span>{Math.round(selectedText.maxWidth ?? 90)} %</span>
+                    </div>
+                    <input
+                      type="range"
+                      min={15}
+                      max={96}
+                      value={Math.round(selectedText.maxWidth ?? 90)}
+                      onChange={(e) =>
+                        onUpdateText(selectedText.id, (t) => ({
+                          ...t,
+                          maxWidth: Number(e.target.value),
+                        }))
+                      }
+                      className="mt-1 w-full"
+                    />
+                    <p className="mt-1 text-[10px] text-[#8A8378]">Tips: dra i handtagen på texten för att ändra bredd och storlek direkt på kortet.</p>
                   </div>
 
                   <div>
